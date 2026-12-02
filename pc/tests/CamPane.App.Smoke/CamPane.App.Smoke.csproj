@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- App の窓を出さない確かめ。dotnet run -c Release で実行し、終了コード 0 なら通過(引数 shots とフォルダで画面の PNG を書く。Program.cs の先頭) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CamPane.App.Smoke</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CamPane.App\CamPane.App.csproj" />
+  </ItemGroup>
+</Project>

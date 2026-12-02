@@ -1,0 +1,10 @@
+<!-- アプリの入口の定義。窓は作らず、閉じても終わらない(終わるのはトレイの「終了」)。見た目は Theme.xaml。 -->
+<Application x:Class="CamPane.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <!-- 入口が Smoke の exe でも引けるよう、部品の名前つきの URI で読む -->
+        <ResourceDictionary Source="/CamPane.App;component/Theme.xaml" />
+    </Application.Resources>
+</Application>

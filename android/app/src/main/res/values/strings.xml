@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Screen text (English). The Japanese text in values-ja is the source; keep the same keys in both. -->
+<resources>
+    <string name="app_name" translatable="false">CamPane</string>
+
+    <string name="home_no_pc">No PC yet. Open \"Add device\" in CamPane on the PC, connect this device by USB, and press the button below.</string>
+    <string name="btn_cast">Show</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_add_pc">Add PC</string>
+    <string name="btn_settings">Settings</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_retry">Try again</string>
+    <string name="state_idle">Idle</string>
+    <string name="state_connecting">Connecting</string>
+    <string name="state_problem">Needs attention</string>
+    <string name="home_ready">Press \"Show\" to send this device\'s camera to the PC.</string>
+    <string name="home_last_address">Last address %1$s</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_route_usb">Connecting… (USB)</string>
+    <string name="status_route_last">Connecting… (last address)</string>
+    <string name="status_route_manual">Connecting… (address you entered)</string>
+    <string name="status_route_search">Searching for the PC… (LAN)</string>
+    <string name="status_not_found">PC not found. Check that CamPane is running on the PC, that USB is connected, and that LAN connection is on.</string>
+
+    <string name="reason_version">Versions do not match. Use the same version on the PC (%1$s) and this device (%2$s).</string>
+    <string name="reason_auth">This PC is no longer paired. Pair again with \"Add PC\".</string>
+    <string name="reason_busy">The PC is connected to another device.</string>
+    <string name="reason_blocked">Please wait a while and connect again.</string>
+    <string name="reason_decoder">The PC could not handle the video.</string>
+    <string name="reason_key_changed">The PC\'s key has changed. Pair again.</string>
+    <string name="reason_other">The PC refused the connection (%1$s).</string>
+
+    <string name="pair_title">Add PC</string>
+    <string name="pair_searching">Looking for the PC… Check that it is connected by USB.</string>
+    <string name="pair_compare">Check that this number matches the one on the PC screen.</string>
+    <string name="pair_hint">If it matches, press \"Allow\" on the PC.</string>
+    <string name="pair_done">Added %1$s.</string>
+    <string name="pair_usb_only">Connect by USB and try again.</string>
+    <string name="pair_not_accepting">Open \"Add device\" in CamPane on the PC and try again.</string>
+    <string name="pair_full">The PC cannot register more devices.</string>
+    <string name="pair_denied">The PC did not allow this device.</string>
+    <string name="pair_busy">The PC is pairing with another device.</string>
+    <string name="pair_no_connection">Cannot reach the PC. Check that USB debugging is allowed and that CamPane is running on the PC.</string>
+    <string name="pair_failed">Pairing was interrupted. Please try again.</string>
+
+    <string name="cast_sending">Sending → %1$s</string>
+    <string name="cast_permission">To send video, allow the app to use the camera.</string>
+    <string name="cast_not_connected">Not connected to the PC.</string>
+    <string name="cast_pc_stopped">Stopped on the PC.</string>
+    <string name="cast_open_failed">Could not open the camera. Check that no other app is using it.</string>
+    <string name="cast_camera_lost">The camera is no longer available.</string>
+    <string name="cast_paused">Stopped showing the camera. Press \"Show\" to show it again.</string>
+    <string name="cast_no_encoder">This device could not make the video.</string>
+    <string name="btn_stop">Stop</string>
+    <string name="btn_switch_camera">Switch camera</string>
+    <string name="btn_light">Light</string>
+    <string name="label_size">Size</string>
+    <string name="label_fps">Frame rate</string>
+    <string name="cast_controls_toggle">Show or hide the controls</string>
+
+    <string name="menu_overlay">Show diagnostics</string>
+    <string name="menu_close">Close</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_pcs">PCs</string>
+    <string name="settings_no_pc">No PC yet.</string>
+    <string name="settings_pc_edit">Edit</string>
+    <string name="settings_unpair_title">Unpair this PC</string>
+    <string name="settings_section_general">Display</string>
+    <string name="settings_section_about">Logs and version</string>
+    <string name="settings_share_hint">Pass the log files to another app with the Android share screen.</string>
+    <string name="settings_paired_on">Paired on %1$s</string>
+    <string name="settings_manual_address">Enter the address manually</string>
+    <string name="settings_address_invalid">Enter it like 192.168.1.10.</string>
+    <string name="settings_unpair">Unpair</string>
+    <string name="settings_unpair_confirm">Unpair %1$s? To use it again, pair it again with \"Add PC\".</string>
+    <string name="settings_share_log">Share logs</string>
+    <string name="settings_share_confirm">The logs contain this device\'s name and IP addresses.</string>
+    <string name="settings_share">Share</string>
+    <string name="settings_version_title">Version of this device</string>
+    <string name="settings_version">App %1$s / Protocol %2$d</string>
+    <string name="overlay_format" translatable="false">%1$s  %2$d fps  send %3$d fps  drop %4$d  PC %5$d fps  drop %6$d  err %7$d</string>
+</resources>

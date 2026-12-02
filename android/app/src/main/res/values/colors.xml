@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 窓のテーマで使う色(Compose 側の Palette と同じ値。TabSpan と同じ配色)。 -->
+<resources>
+    <color name="campane_bg">#FF0F1720</color>
+    <color name="campane_accent">#FF2EC4B6</color>
+</resources>

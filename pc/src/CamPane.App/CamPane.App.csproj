@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>CamPane.App</RootNamespace>
+    <UseWPF>true</UseWPF>
+    <!-- トレイ(NotifyIcon)と、窓の位置の確かめ(Screen)だけに使う -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- INV-1: asInvoker。PerMonitorV2 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 高 DPI は WPF のために app.manifest(PerMonitorV2)で決める。WinForms の SetHighDpiMode は使わない -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <ApplicationIcon>Assets\CamPane.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- 窓のアイコンと起動画面の絵(tools/make_icons.py で作る)。起動画面は SplashScreen の build action にしない(自動起動のトレイだけの起動でも出てしまう)。App.OnStartup で出す -->
+    <Resource Include="Assets\CamPane.ico" />
+    <Resource Include="Assets\splash-card.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WPF と名前がぶつかるので、WinForms と System.Drawing は暗黙の using に入れない -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CamPane.Link\CamPane.Link.csproj" />
+    <ProjectReference Include="..\CamPane.Platform\CamPane.Platform.csproj" />
+    <InternalsVisibleTo Include="CamPane.App.Smoke" />
+  </ItemGroup>
+</Project>

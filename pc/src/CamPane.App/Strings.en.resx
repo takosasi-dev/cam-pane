@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve"><value>CamPane</value></data>
+  <data name="Tab_Main" xml:space="preserve"><value>Main</value></data>
+  <data name="Tab_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Main_Device" xml:space="preserve"><value>Device:</value></data>
+  <data name="Main_Video" xml:space="preserve"><value>Video:</value></data>
+  <data name="Main_Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Main_StopShowing" xml:space="preserve"><value>Stop video</value></data>
+  <data name="Main_Devices" xml:space="preserve"><value>Paired devices</value></data>
+  <data name="Main_Unpair" xml:space="preserve"><value>Unpair</value></data>
+  <data name="Main_AddDevice" xml:space="preserve"><value>Add device</value></data>
+  <data name="Main_NoDevice" xml:space="preserve"><value>No device connected</value></data>
+  <data name="Main_DeviceLine" xml:space="preserve"><value>{0}  ({1})</value></data>
+  <data name="Main_VideoLine" xml:space="preserve"><value>{0}x{1}  {2} fps  {3}</value></data>
+  <data name="Main_DeviceDetail" xml:space="preserve"><value>Last connected: {0}</value></data>
+  <data name="Camera_Back" xml:space="preserve"><value>Back camera</value></data>
+  <data name="Camera_Front" xml:space="preserve"><value>Front camera</value></data>
+  <data name="Link_Usb" xml:space="preserve"><value>USB</value></data>
+  <data name="Link_Lan" xml:space="preserve"><value>LAN</value></data>
+  <data name="State_Waiting" xml:space="preserve"><value>Waiting</value></data>
+  <data name="State_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="State_Showing" xml:space="preserve"><value>Showing video</value></data>
+  <data name="State_Problem" xml:space="preserve"><value>Problem</value></data>
+  <data name="Hint_UsbUnavailable" xml:space="preserve"><value>Devices cannot be added because USB is unavailable</value></data>
+  <data name="Hint_NoDevices" xml:space="preserve"><value>Connect a device over USB and press Add device</value></data>
+  <data name="Banner_Port" xml:space="preserve"><value>Port {0} is in use. Change the port in Settings</value></data>
+  <data name="Banner_PairingLost" xml:space="preserve"><value>Pairing data could not be read. Add your devices again</value></data>
+  <data name="Banner_AdbMissing" xml:space="preserve"><value>adb was not found. Install Android SDK Platform-Tools to connect over USB</value></data>
+  <data name="Banner_Unauthorized" xml:space="preserve"><value>On the device, allow USB debugging</value></data>
+  <data name="Banner_ReverseFailing" xml:space="preserve"><value>Port forwarding to the device (adb reverse) keeps failing</value></data>
+  <data name="Footer" xml:space="preserve"><value>USB: {0}    LAN: {1}    Port {2}</value></data>
+  <data name="Footer_UsbOn" xml:space="preserve"><value>Listening</value></data>
+  <data name="Footer_UsbOff" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Footer_LanOn" xml:space="preserve"><value>Listening</value></data>
+  <data name="Footer_LanOff" xml:space="preserve"><value>Off</value></data>
+  <data name="Set_Connection" xml:space="preserve"><value>Connection</value></data>
+  <data name="Set_Usb" xml:space="preserve"><value>Connect over USB</value></data>
+  <data name="Set_Lan" xml:space="preserve"><value>Connect over LAN</value></data>
+  <data name="Set_LanNote" xml:space="preserve"><value>When on, this PC accepts connections from the network. If the firewall asks, allow private networks only</value></data>
+  <data name="Set_Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Set_PortInvalid" xml:space="preserve"><value>Enter a number from 1024 to 65535</value></data>
+  <data name="Set_AdbPath" xml:space="preserve"><value>adb location</value></data>
+  <data name="Set_AdbPathNote" xml:space="preserve"><value>If empty, PATH and the winget default location are searched</value></data>
+  <data name="Set_Video" xml:space="preserve"><value>Video window</value></data>
+  <data name="Set_KeepWindow" xml:space="preserve"><value>Keep the window and the last picture after disconnecting</value></data>
+  <data name="Set_SnapshotDir" xml:space="preserve"><value>Snapshot folder</value></data>
+  <data name="Set_SnapshotNote" xml:space="preserve"><value>If empty: {0}</value></data>
+  <data name="Set_Resident" xml:space="preserve"><value>Background</value></data>
+  <data name="Set_StartWithWindows" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="Set_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Set_LanguageAuto" xml:space="preserve"><value>Same as Windows</value></data>
+  <data name="Set_LanguageNote" xml:space="preserve"><value>Takes effect at the next start</value></data>
+  <data name="Pair_Title" xml:space="preserve"><value>Add device</value></data>
+  <data name="Pair_Step1" xml:space="preserve"><value>1. Connect the device over USB</value></data>
+  <data name="Pair_Step2" xml:space="preserve"><value>2. Open CamPane on the device and tap Add PC</value></data>
+  <data name="Pair_Waiting" xml:space="preserve"><value>Waiting for the device...  {0} left</value></data>
+  <data name="Pair_TimedOut" xml:space="preserve"><value>Timed out</value></data>
+  <data name="Pair_Request" xml:space="preserve"><value>Request from {0}. If the number matches the one on the device, press Allow</value></data>
+  <data name="Pair_Added" xml:space="preserve"><value>{0} was added</value></data>
+  <data name="Pair_Denied" xml:space="preserve"><value>The device was not added</value></data>
+  <data name="Pair_Approve" xml:space="preserve"><value>Allow</value></data>
+  <data name="Pair_Deny" xml:space="preserve"><value>Deny</value></data>
+  <data name="Pair_Retry" xml:space="preserve"><value>Try again</value></data>
+  <data name="Pair_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Tray_Waiting" xml:space="preserve"><value>CamPane waiting</value></data>
+  <data name="Tray_Connected" xml:space="preserve"><value>CamPane connected to {0}</value></data>
+  <data name="Tray_Showing" xml:space="preserve"><value>CamPane showing video from {0}</value></data>
+  <data name="Tray_Problem" xml:space="preserve"><value>CamPane has a problem</value></data>
+  <data name="Tray_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Tray_StopShowing" xml:space="preserve"><value>Stop video</value></data>
+  <data name="Tray_Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Video_Title" xml:space="preserve"><value>CamPane — {0}</value></data>
+  <data name="Video_Topmost" xml:space="preserve"><value>Always on top</value></data>
+  <data name="Video_Mirror" xml:space="preserve"><value>Mirror</value></data>
+  <data name="Video_Rotate" xml:space="preserve"><value>Rotate 90 degrees right</value></data>
+  <data name="Video_Borderless" xml:space="preserve"><value>Hide frame</value></data>
+  <data name="Video_Snapshot" xml:space="preserve"><value>Take snapshot</value></data>
+  <data name="Video_Diag" xml:space="preserve"><value>Show diagnostics</value></data>
+  <data name="Video_Stop" xml:space="preserve"><value>Stop showing</value></data>
+  <data name="Video_NoSignal" xml:space="preserve"><value>No video is arriving</value></data>
+  <data name="Video_CannotShow" xml:space="preserve"><value>The video cannot be displayed</value></data>
+  <data name="Video_NoPicture" xml:space="preserve"><value>There is no picture</value></data>
+  <data name="Video_SaveFailed" xml:space="preserve"><value>Could not save</value></data>
+  <data name="Video_DiagLine" xml:space="preserve"><value>{0} fps   {1}x{2}   send to display {3} ms</value></data>
+  <data name="Video_Live" xml:space="preserve"><value>Live</value></data>
+  <data name="Video_Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Video_DiagFps" xml:space="preserve"><value>Frame rate</value></data>
+  <data name="Video_DiagSize" xml:space="preserve"><value>Size</value></data>
+  <data name="Video_DiagLatency" xml:space="preserve"><value>Send to display</value></data>
+</root>

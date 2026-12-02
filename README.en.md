@@ -1,5 +1,7 @@
 # CamPane
 
+![CamPane banner: a phone with its camera lens facing the viewer, next to a PC window showing the picture](docs/hero.png)
+
 Software for showing the camera of an Android device in a single window on a Windows PC (work in progress).
 
 English | [日本語](README.md)

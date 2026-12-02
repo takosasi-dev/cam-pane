@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 権限は app のマニフェストだけに書く(INV-2 の 3 つ)。ここでは何も足さない。 -->
+<manifest />

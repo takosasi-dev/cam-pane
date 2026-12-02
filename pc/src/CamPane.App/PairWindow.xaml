@@ -1,0 +1,71 @@
+<!-- 「端末を追加」(TabSpan の画面設計書 P3 と同じ流れ): 受け付けを 120 秒開き(残り時間の輪)、要求が来たら端末の名前と 6 桁を大きな升で出して、許可/拒否を待つ。
+     手順は記号つきの 2 行。結果(追加した・断った・時間切れ)は記号つきの 1 行。TabSpan v0.4.0 から写して作り込んだ。 -->
+<Window x:Class="CamPane.App.PairWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CamPane.App"
+        Title="{local:Str Pair_Title}" Width="480" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Style="{StaticResource CamPaneWindow}">
+    <Window.Resources>
+        <Style x:Key="StepDisc" TargetType="Border">
+            <Setter Property="Width" Value="32" />
+            <Setter Property="Height" Value="32" />
+            <Setter Property="CornerRadius" Value="16" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentLineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+    </Window.Resources>
+    <StackPanel Margin="24,20,24,24">
+        <TextBlock Text="{local:Str Pair_Title}" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16" />
+        <Border Style="{StaticResource Card}" Padding="16,14" Margin="0,0,0,20">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                    <Border DockPanel.Dock="Left" Style="{StaticResource StepDisc}">
+                        <TextBlock Style="{StaticResource Glyph}" FontSize="14" Text="&#xE88E;" />
+                    </Border>
+                    <TextBlock Text="{local:Str Pair_Step1}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+                <DockPanel>
+                    <Border DockPanel.Dock="Left" Style="{StaticResource StepDisc}">
+                        <TextBlock Style="{StaticResource Glyph}" FontSize="14" Text="&#xE8EA;" />
+                    </Border>
+                    <TextBlock Text="{local:Str Pair_Step2}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 待っている間: 残り時間の輪(中に残りの秒)と文。結果のときは輪の代わりに記号 -->
+        <DockPanel Margin="0,0,0,20">
+            <Grid DockPanel.Dock="Left" Width="56" Height="56" Margin="0,0,16,0" VerticalAlignment="Center">
+                <Grid x:Name="TimerRing">
+                    <Ellipse Stroke="{DynamicResource LineBrush}" StrokeThickness="4" Margin="2" />
+                    <Path x:Name="TimerArc" Stroke="{DynamicResource AccentBrush}" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                    <TextBlock x:Name="TimerText" FontFamily="{DynamicResource MonoFont}" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextBrush}" />
+                </Grid>
+                <Grid x:Name="ResultMark" Visibility="Collapsed">
+                    <Ellipse x:Name="ResultDisc" Fill="{DynamicResource AccentSoftBrush}" Stroke="{DynamicResource AccentLineBrush}" StrokeThickness="1" Margin="2" />
+                    <TextBlock x:Name="ResultIcon" Style="{StaticResource Glyph}" FontSize="22" Text="&#xE73E;" Foreground="{DynamicResource AccentBrush}" />
+                </Grid>
+            </Grid>
+            <TextBlock x:Name="MessageText" TextWrapping="Wrap" LineHeight="20" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+        </DockPanel>
+
+        <!-- 番号: 6 桁を 1 字ずつの升に、3 桁ずつ間を空けて(画面設計書 P3)。CodeBox ごと出し入れする -->
+        <Border x:Name="CodeBox" Visibility="Collapsed" Background="{DynamicResource AccentSoftBrush}" BorderBrush="{DynamicResource AccentLineBrush}"
+                BorderThickness="1" CornerRadius="12" Padding="16,16" Margin="0,0,0,20">
+            <StackPanel x:Name="CodeCells" Orientation="Horizontal" HorizontalAlignment="Center" />
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="DenyButton" Style="{StaticResource DangerButton}" Content="{local:Str Pair_Deny}" Visibility="Collapsed" Click="OnDeny" />
+            <Button x:Name="ApproveButton" Style="{StaticResource PrimaryButton}" Content="{local:Str Pair_Approve}" Margin="8,0,0,0" Visibility="Collapsed" IsEnabled="False" Click="OnApprove" />
+            <Button x:Name="RetryButton" Style="{StaticResource PrimaryButton}" Content="{local:Str Pair_Retry}" Margin="8,0,0,0" Visibility="Collapsed" Click="OnRetry" />
+            <!-- Esc = 閉じる(要求が来ていれば拒否と同じ)。「許可」に Enter を割り当てない(画面 §6) -->
+            <Button x:Name="CloseButton" Content="{local:Str Pair_Close}" Margin="8,0,0,0" IsCancel="True" Click="OnClose" />
+        </StackPanel>
+    </StackPanel>
+</Window>

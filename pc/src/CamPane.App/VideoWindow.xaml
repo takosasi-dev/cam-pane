@@ -1,0 +1,166 @@
+<!-- 映像の窓(D-6・FR-5・FR-6・FR-8・FR-11・§9.4)= カメラのファインダー: 映像を縦横比を保って描き、絵の四隅にかぎ括弧、映している間は青緑の灯。
+     操作はマウスを乗せた時だけ下に浮かぶ半透明の帯(右クリックのメニューとキー T・M・R・B・S・Esc と同じ働き)。知らせ・光・診断は映像の上に重ねる。
+     重ねる物はすべて Root の同じ升に置く(場所を取らない。FitToAspect と変換の計算を変えない)。 -->
+<Window x:Class="CamPane.App.VideoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:CamPane.App"
+        Title="CamPane" Width="640" Height="360" MinWidth="160" MinHeight="120"
+        Style="{StaticResource CamPaneWindow}" Background="Black" WindowStartupLocation="Manual"
+        PreviewKeyDown="OnPreviewKeyDown" MouseLeftButtonDown="OnMouseLeftButtonDown">
+    <Window.ContextMenu>
+        <ContextMenu x:Name="Menu" Opened="OnMenuOpened">
+            <MenuItem x:Name="TopmostItem" Header="{local:Str Video_Topmost}" InputGestureText="T" IsCheckable="True" Click="OnTopmost">
+                <MenuItem.Icon><TextBlock Style="{StaticResource Glyph}" Text="&#xE718;" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="MirrorItem" Header="{local:Str Video_Mirror}" InputGestureText="M" IsCheckable="True" Click="OnMirror">
+                <MenuItem.Icon><TextBlock Style="{StaticResource Glyph}" Text="&#xE8AB;" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{local:Str Video_Rotate}" InputGestureText="R" Click="OnRotate">
+                <MenuItem.Icon><TextBlock Style="{StaticResource Glyph}" Text="&#xE7AD;" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="BorderlessItem" Header="{local:Str Video_Borderless}" InputGestureText="B" IsCheckable="True" Click="OnBorderless">
+                <MenuItem.Icon><TextBlock Style="{StaticResource Glyph}" Text="&#xE740;" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="{local:Str Video_Snapshot}" InputGestureText="S" Click="OnSnapshot">
+                <MenuItem.Icon><TextBlock Style="{StaticResource Glyph}" Text="&#xE722;" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem x:Name="DiagItem" Header="{local:Str Video_Diag}" IsCheckable="True" Click="OnDiag">
+                <MenuItem.Icon><TextBlock Style="{StaticResource Glyph}" Text="&#xE9D9;" /></MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="{local:Str Video_Stop}" InputGestureText="Esc" Click="OnStop" Style="{StaticResource DangerMenuItem}">
+                <MenuItem.Icon><TextBlock Style="{StaticResource Glyph}" Text="&#xE71A;" Foreground="{DynamicResource DangerBrush}" /></MenuItem.Icon>
+            </MenuItem>
+        </ContextMenu>
+    </Window.ContextMenu>
+    <Grid x:Name="Root" Background="Black" MouseMove="OnRootMouseMove" MouseLeave="OnRootMouseLeave">
+        <!-- 映像 -->
+        <Canvas x:Name="Stage" ClipToBounds="True" SizeChanged="OnStageSizeChanged">
+            <Image x:Name="Picture" Stretch="None" RenderOptions.BitmapScalingMode="Linear" />
+        </Canvas>
+        <!-- 届いていない・表示できないとき、残った絵を少し沈める(知らせを読みやすく) -->
+        <Rectangle x:Name="Scrim" Fill="{DynamicResource ScrimBrush}" IsHitTestVisible="False" Visibility="Collapsed" />
+
+        <!-- ファインダーの四隅(絵の矩形の内側に置く。ApplyLayout が動かす) -->
+        <Canvas x:Name="Finder" IsHitTestVisible="False" ClipToBounds="True" Visibility="Collapsed">
+            <Canvas.Resources>
+                <!-- 白い映像の上でも消えないよう、括弧だけに薄い影 -->
+                <Style TargetType="Path">
+                    <Setter Property="Stroke" Value="{DynamicResource FinderBrush}" />
+                    <Setter Property="StrokeThickness" Value="2" />
+                    <Setter Property="StrokeStartLineCap" Value="Round" />
+                    <Setter Property="StrokeEndLineCap" Value="Round" />
+                    <Setter Property="StrokeLineJoin" Value="Round" />
+                    <Setter Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect Color="{StaticResource ShadowColor}" BlurRadius="4" ShadowDepth="0" Opacity="0.6" />
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Canvas.Resources>
+            <Path x:Name="FinderTL" Data="M0,20 L0,0 L20,0" />
+            <Path x:Name="FinderTR" Data="M-20,0 L0,0 L0,20" />
+            <Path x:Name="FinderBL" Data="M0,-20 L0,0 L20,0" />
+            <Path x:Name="FinderBR" Data="M-20,0 L0,0 L0,-20" />
+        </Canvas>
+
+        <!-- 送信中の灯(青緑がゆっくり明滅。録画の赤にしない)。帯が出ている間だけ言葉も添える -->
+        <Border x:Name="LiveBadge" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,24,0,0" Padding="7,5" CornerRadius="11"
+                Background="{DynamicResource OverlayBrush}" IsHitTestVisible="False" Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <Grid Width="10" Height="10" VerticalAlignment="Center">
+                    <Ellipse Fill="{DynamicResource StateStreamingBrush}" Opacity="0.3" />
+                    <Ellipse x:Name="LiveDot" Width="6" Height="6" Fill="{DynamicResource StateStreamingBrush}" />
+                </Grid>
+                <TextBlock x:Name="LiveLabel" Text="{local:Str Video_Live}" FontSize="11" FontWeight="SemiBold" Margin="6,0,2,1" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextBrush}" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <!-- 診断(FR-11): 名前は左、数字は右寄せの等幅でそろえる -->
+        <Border x:Name="DiagBox" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,24,24,0" Padding="12,8,12,9" CornerRadius="8"
+                Background="{DynamicResource OverlayBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" IsHitTestVisible="False" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" MinWidth="80" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.Resources>
+                    <Style x:Key="DiagName" TargetType="TextBlock">
+                        <Setter Property="FontSize" Value="11" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+                        <Setter Property="Margin" Value="0,1,16,1" />
+                        <Setter Property="VerticalAlignment" Value="Center" />
+                    </Style>
+                    <Style x:Key="DiagValue" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+                        <Setter Property="FontSize" Value="12" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                        <Setter Property="HorizontalAlignment" Value="Right" />
+                        <Setter Property="Margin" Value="0,1" />
+                    </Style>
+                </Grid.Resources>
+                <TextBlock Style="{StaticResource DiagName}" Text="{local:Str Video_DiagFps}" />
+                <TextBlock Grid.Column="1" x:Name="DiagFps" Style="{StaticResource DiagValue}" />
+                <TextBlock Grid.Row="1" Style="{StaticResource DiagName}" Text="{local:Str Video_DiagSize}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="DiagSize" Style="{StaticResource DiagValue}" />
+                <TextBlock Grid.Row="2" Style="{StaticResource DiagName}" Text="{local:Str Video_DiagLatency}" />
+                <TextBlock Grid.Row="2" Grid.Column="1" x:Name="DiagLatency" Style="{StaticResource DiagValue}" />
+            </Grid>
+        </Border>
+
+        <!-- 届いていない・表示できない(§9.4・§10 の文): 記号つきのカードを映像の真ん中に。小さい窓では縮める -->
+        <Viewbox StretchDirection="DownOnly" Margin="16" IsHitTestVisible="False">
+            <Border x:Name="Notice" Padding="24,18,24,20" CornerRadius="12" MinWidth="200" MaxWidth="340"
+                    Background="{DynamicResource OverlayBrush}" BorderBrush="{DynamicResource LineHoverBrush}" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel>
+                    <Grid Width="44" Height="44" HorizontalAlignment="Center" Margin="0,0,0,12">
+                        <Ellipse x:Name="NoticeRing" Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.5" StrokeDashArray="2,2.2" />
+                        <TextBlock x:Name="NoticeIcon" Style="{StaticResource Glyph}" FontSize="20" Text="&#xE714;" Foreground="{DynamicResource TextMutedBrush}" />
+                    </Grid>
+                    <TextBlock x:Name="NoticeText" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource TextBrush}" />
+                </StackPanel>
+            </Border>
+        </Viewbox>
+
+        <!-- 撮ったときの白い一瞬の光 -->
+        <Rectangle x:Name="FlashRect" Fill="{DynamicResource FlashBrush}" Opacity="0" IsHitTestVisible="False" />
+
+        <!-- 撮った結果の小さな知らせ(保存しました・映像がありません・保存できませんでした) -->
+        <Viewbox x:Name="ToastHost" StretchDirection="DownOnly" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="12,14,12,0" IsHitTestVisible="False">
+            <Border x:Name="Toast" Padding="12,6,14,7" CornerRadius="15" Background="{DynamicResource OverlayBrush}" BorderBrush="{DynamicResource LineHoverBrush}"
+                    BorderThickness="1" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="ToastIcon" Style="{StaticResource Glyph}" FontSize="14" Text="&#xE73E;" Foreground="{DynamicResource AccentBrush}" Margin="0,0,8,0" />
+                    <TextBlock x:Name="ToastText" FontSize="13" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Viewbox>
+
+        <!-- 浮かぶ操作の帯: マウスを乗せた時・帯にキーボードの選択がある時だけ出る -->
+        <Viewbox x:Name="Controls" StretchDirection="DownOnly" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="12,0,12,14"
+                 Opacity="0" IsHitTestVisible="False">
+            <Border x:Name="ControlBar" Padding="4" CornerRadius="12" Background="{DynamicResource OverlayBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                    KeyboardNavigation.TabNavigation="Cycle">
+                <StackPanel Orientation="Horizontal">
+                    <ToggleButton x:Name="TopmostButton" Style="{StaticResource OverlayToggle}" Content="&#xE718;" Click="OnTopmost" />
+                    <ToggleButton x:Name="MirrorButton" Style="{StaticResource OverlayToggle}" Content="&#xE8AB;" Click="OnMirror" />
+                    <Button x:Name="RotateButton" Style="{StaticResource OverlayButton}" Content="&#xE7AD;" Click="OnRotate" />
+                    <ToggleButton x:Name="BorderlessButton" Style="{StaticResource OverlayToggle}" Content="&#xE740;" Click="OnBorderless" />
+                    <Border Style="{StaticResource OverlayDivider}" />
+                    <Button x:Name="SnapshotButton" Style="{StaticResource OverlayButton}" Content="&#xE722;" FontSize="18" Click="OnSnapshot" />
+                    <ToggleButton x:Name="DiagButton" Style="{StaticResource OverlayToggle}" Content="&#xE9D9;" Click="OnDiagButton" />
+                    <Border Style="{StaticResource OverlayDivider}" />
+                    <Button x:Name="StopButton" Style="{StaticResource OverlayDangerButton}" Content="&#xE71A;" Click="OnStop" />
+                </StackPanel>
+            </Border>
+        </Viewbox>
+    </Grid>
+</Window>

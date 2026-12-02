@@ -1,5 +1,7 @@
 # CamPane
 
+![CamPane の見出し。レンズをこちらに向けた端末と、その映像を映す PC の窓](docs/hero.png)
+
 Android 端末のカメラの映像を、Windows PC の 1 枚のウィンドウに映すためのソフトです(開発中)。
 
 [English](README.en.md) | 日本語

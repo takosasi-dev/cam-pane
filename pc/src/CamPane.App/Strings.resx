@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_Title" xml:space="preserve"><value>CamPane</value></data>
+  <data name="Tab_Main" xml:space="preserve"><value>メイン</value></data>
+  <data name="Tab_Settings" xml:space="preserve"><value>設定</value></data>
+  <data name="Main_Device" xml:space="preserve"><value>端末:</value></data>
+  <data name="Main_Video" xml:space="preserve"><value>映像:</value></data>
+  <data name="Main_Disconnect" xml:space="preserve"><value>切断</value></data>
+  <data name="Main_StopShowing" xml:space="preserve"><value>映像を止める</value></data>
+  <data name="Main_Devices" xml:space="preserve"><value>ペアリングした端末</value></data>
+  <data name="Main_Unpair" xml:space="preserve"><value>解除</value></data>
+  <data name="Main_AddDevice" xml:space="preserve"><value>端末を追加</value></data>
+  <data name="Main_NoDevice" xml:space="preserve"><value>つないでいる端末はありません</value></data>
+  <data name="Main_DeviceLine" xml:space="preserve"><value>{0}  ({1})</value></data>
+  <data name="Main_VideoLine" xml:space="preserve"><value>{0}x{1}  {2} fps  {3}</value></data>
+  <data name="Main_DeviceDetail" xml:space="preserve"><value>最後に接続: {0}</value></data>
+  <data name="Camera_Back" xml:space="preserve"><value>背面カメラ</value></data>
+  <data name="Camera_Front" xml:space="preserve"><value>前面カメラ</value></data>
+  <data name="Link_Usb" xml:space="preserve"><value>USB</value></data>
+  <data name="Link_Lan" xml:space="preserve"><value>LAN</value></data>
+  <data name="State_Waiting" xml:space="preserve"><value>待機中</value></data>
+  <data name="State_Connected" xml:space="preserve"><value>接続中</value></data>
+  <data name="State_Showing" xml:space="preserve"><value>映しています</value></data>
+  <data name="State_Problem" xml:space="preserve"><value>問題があります</value></data>
+  <data name="Hint_UsbUnavailable" xml:space="preserve"><value>USB が使えないため、端末を追加できません</value></data>
+  <data name="Hint_NoDevices" xml:space="preserve"><value>端末を USB でつなぎ、[端末を追加] を押してください</value></data>
+  <data name="Banner_Port" xml:space="preserve"><value>ポート {0} を使えません。設定でポートを変えてください</value></data>
+  <data name="Banner_PairingLost" xml:space="preserve"><value>ペアリングの情報を読めませんでした。端末を追加し直してください</value></data>
+  <data name="Banner_AdbMissing" xml:space="preserve"><value>adb が見つかりません。USB でつなぐには Android SDK Platform-Tools を入れてください</value></data>
+  <data name="Banner_Unauthorized" xml:space="preserve"><value>端末の画面で『USB デバッグを許可しますか』に『許可』を押してください</value></data>
+  <data name="Banner_ReverseFailing" xml:space="preserve"><value>端末へのポートの転送(adb reverse)が続けて失敗しています</value></data>
+  <data name="Footer" xml:space="preserve"><value>USB: {0}    LAN: {1}    ポート {2}</value></data>
+  <data name="Footer_UsbOn" xml:space="preserve"><value>待ち受け中</value></data>
+  <data name="Footer_UsbOff" xml:space="preserve"><value>止まっています</value></data>
+  <data name="Footer_LanOn" xml:space="preserve"><value>待ち受け中</value></data>
+  <data name="Footer_LanOff" xml:space="preserve"><value>オフ</value></data>
+  <data name="Set_Connection" xml:space="preserve"><value>接続</value></data>
+  <data name="Set_Usb" xml:space="preserve"><value>USB でつなぐ</value></data>
+  <data name="Set_Lan" xml:space="preserve"><value>LAN でつなぐ</value></data>
+  <data name="Set_LanNote" xml:space="preserve"><value>オンにすると、この PC のネットワークから接続を受け付けます。ファイアウォールの確認が出たら、プライベート ネットワークだけを許可してください</value></data>
+  <data name="Set_Port" xml:space="preserve"><value>ポート</value></data>
+  <data name="Set_PortInvalid" xml:space="preserve"><value>1024〜65535 の数を入れてください</value></data>
+  <data name="Set_AdbPath" xml:space="preserve"><value>adb の場所</value></data>
+  <data name="Set_AdbPathNote" xml:space="preserve"><value>空なら PATH と winget の既定の場所から探します</value></data>
+  <data name="Set_Video" xml:space="preserve"><value>映像の窓</value></data>
+  <data name="Set_KeepWindow" xml:space="preserve"><value>切断しても窓を閉じずに最後の絵を残す</value></data>
+  <data name="Set_SnapshotDir" xml:space="preserve"><value>撮った絵の保存先</value></data>
+  <data name="Set_SnapshotNote" xml:space="preserve"><value>空なら {0}</value></data>
+  <data name="Set_Resident" xml:space="preserve"><value>常駐</value></data>
+  <data name="Set_StartWithWindows" xml:space="preserve"><value>Windows の起動時に開始する</value></data>
+  <data name="Set_Language" xml:space="preserve"><value>言語</value></data>
+  <data name="Set_LanguageAuto" xml:space="preserve"><value>Windows に合わせる</value></data>
+  <data name="Set_LanguageNote" xml:space="preserve"><value>次の起動から変わります</value></data>
+  <data name="Pair_Title" xml:space="preserve"><value>端末を追加</value></data>
+  <data name="Pair_Step1" xml:space="preserve"><value>1. 端末を USB でつなぐ</value></data>
+  <data name="Pair_Step2" xml:space="preserve"><value>2. 端末の CamPane を開いて「PC を追加」を押す</value></data>
+  <data name="Pair_Waiting" xml:space="preserve"><value>端末からの要求を待っています…  残り {0}</value></data>
+  <data name="Pair_TimedOut" xml:space="preserve"><value>時間切れになりました</value></data>
+  <data name="Pair_Request" xml:space="preserve"><value>{0} からの要求です。端末に出ている番号と同じなら [許可] を押してください</value></data>
+  <data name="Pair_Added" xml:space="preserve"><value>{0} を追加しました</value></data>
+  <data name="Pair_Denied" xml:space="preserve"><value>追加しませんでした</value></data>
+  <data name="Pair_Approve" xml:space="preserve"><value>許可</value></data>
+  <data name="Pair_Deny" xml:space="preserve"><value>拒否</value></data>
+  <data name="Pair_Retry" xml:space="preserve"><value>もう一度</value></data>
+  <data name="Pair_Close" xml:space="preserve"><value>閉じる</value></data>
+  <data name="Tray_Waiting" xml:space="preserve"><value>CamPane 待機中</value></data>
+  <data name="Tray_Connected" xml:space="preserve"><value>CamPane {0} に接続中</value></data>
+  <data name="Tray_Showing" xml:space="preserve"><value>CamPane {0} の映像を映しています</value></data>
+  <data name="Tray_Problem" xml:space="preserve"><value>CamPane 問題があります</value></data>
+  <data name="Tray_Open" xml:space="preserve"><value>開く</value></data>
+  <data name="Tray_StopShowing" xml:space="preserve"><value>映像を止める</value></data>
+  <data name="Tray_Exit" xml:space="preserve"><value>終了</value></data>
+  <data name="Video_Title" xml:space="preserve"><value>CamPane — {0}</value></data>
+  <data name="Video_Topmost" xml:space="preserve"><value>常に手前</value></data>
+  <data name="Video_Mirror" xml:space="preserve"><value>左右を反転</value></data>
+  <data name="Video_Rotate" xml:space="preserve"><value>右に 90 度回す</value></data>
+  <data name="Video_Borderless" xml:space="preserve"><value>枠を消す</value></data>
+  <data name="Video_Snapshot" xml:space="preserve"><value>撮る</value></data>
+  <data name="Video_Diag" xml:space="preserve"><value>診断を出す</value></data>
+  <data name="Video_Stop" xml:space="preserve"><value>映すのを止める</value></data>
+  <data name="Video_NoSignal" xml:space="preserve"><value>映像が届いていません</value></data>
+  <data name="Video_CannotShow" xml:space="preserve"><value>映像を表示できません</value></data>
+  <data name="Video_NoPicture" xml:space="preserve"><value>映像がありません</value></data>
+  <data name="Video_SaveFailed" xml:space="preserve"><value>保存できませんでした</value></data>
+  <data name="Video_DiagLine" xml:space="preserve"><value>{0} fps   {1}x{2}   送信から表示まで {3} ms</value></data>
+  <data name="Video_Live" xml:space="preserve"><value>送信中</value></data>
+  <data name="Video_Saved" xml:space="preserve"><value>保存しました</value></data>
+  <data name="Video_DiagFps" xml:space="preserve"><value>フレームレート</value></data>
+  <data name="Video_DiagSize" xml:space="preserve"><value>大きさ</value></data>
+  <data name="Video_DiagLatency" xml:space="preserve"><value>送信から表示まで</value></data>
+</root>

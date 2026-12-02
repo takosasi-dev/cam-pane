@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>CamPane.Link</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 復号と窓を持つ Platform は参照しない -->
+    <ProjectReference Include="..\CamPane.Core\CamPane.Core.csproj" />
+    <InternalsVisibleTo Include="CamPane.Link.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 窓のテーマ。画面の中身は Compose が描くので、ここは窓の地とバーの色だけ(TabSpan と同じ形)。 -->
+<resources>
+    <!-- 普段のテーマ: 地は無地(起動用のテーマから切り替えたとき、ロゴを残さない)。 -->
+    <style name="Theme.CamPane" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/campane_bg</item>
+        <item name="android:colorBackground">@color/campane_bg</item>
+        <item name="android:colorAccent">@color/campane_accent</item>
+        <item name="android:statusBarColor">@color/campane_bg</item>
+        <item name="android:navigationBarColor">@color/campane_bg</item>
+    </style>
+
+    <!-- 起動用のテーマ: 地の色と中央のロゴ。MainActivity.onCreate で Theme.CamPane に戻す。 -->
+    <style name="Theme.CamPane.Launch">
+        <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+</resources>

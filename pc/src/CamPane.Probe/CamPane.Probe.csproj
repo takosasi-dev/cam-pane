@@ -8,4 +8,9 @@
     <PackageReference Include="Microsoft.Windows.CsWin32" PrivateAssets="all" />
     <InternalsVisibleTo Include="CamPane.Probe.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- serve が App と同じ部品で受ける -->
+    <ProjectReference Include="..\CamPane.Link\CamPane.Link.csproj" />
+    <ProjectReference Include="..\CamPane.Platform\CamPane.Platform.csproj" />
+  </ItemGroup>
 </Project>
