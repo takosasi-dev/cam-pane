@@ -1,6 +1,6 @@
 // PC の身元: ECDSA P-256 の自己署名証明書(10 年)と pcInstanceId。identity.bin に DPAPI(現在のユーザー)で暗号化して置く(§9.4、INV-11)。
 // SChannel はメモリ上だけの鍵をサーバー側で使えないので、PFX から読み直した証明書を渡す。読めない identity.bin は *.broken-<時刻> に残して作り直す。
-// DeskSlate 9965eec から写した(元は TabSpan)。番号は断りが無ければ TabSpan の仕様書の物。
+// DeskSlate 9965eec から写し、40b8e0e までの直しを合わせた(元は TabSpan)。番号は断りが無ければ TabSpan の仕様書の物。
 using System.Buffers.Binary;
 using System.Net;
 using System.Security.Cryptography;
@@ -39,7 +39,7 @@ public sealed class Identity : IDisposable
         string? broken = null;
         if (File.Exists(path))
         {
-            var loaded = TryLoad(File.ReadAllBytes(path));
+            var loaded = TryLoad(AtomicFile.Read(path, File.ReadAllBytes));
             if (loaded is not null)
             {
                 loaded.FilePath = path;

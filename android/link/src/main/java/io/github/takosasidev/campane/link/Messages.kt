@@ -31,8 +31,14 @@ const val PROTOCOL_VERSION = 1
 const val APP_ID = "campane"
 
 data class HelloMsg(val protocolVersion: Int, val deviceId: String, val token: String?, val deviceName: String, val appVersion: String)
-/** touchEnabled は PC が形だけ残す(いつも false)ので読まない。 */
-data class HelloAckMsg(val ok: Boolean, val reason: String?, val pcInstanceId: String, val pcName: String, val appVersion: String)
+/**
+ * touchEnabled は PC が形だけ残す(いつも false)ので読まない。
+ * [port] は PC の待ち受けの番号(言わない PC もある)。USB の口の番号はいつも同じなので、LAN でつなぐ番号はここで知る。
+ */
+data class HelloAckMsg(
+    val ok: Boolean, val reason: String?, val pcInstanceId: String, val pcName: String,
+    val appVersion: String, val port: Int? = null,
+)
 data class PairRequestMsg(val protocolVersion: Int, val deviceId: String, val deviceName: String, val clientNonce: String)
 data class PairChallengeMsg(val pcInstanceId: String, val pcName: String, val serverNonce: String)
 data class PairAcceptMsg(val token: String)
@@ -106,7 +112,10 @@ object Messages {
     // ---- 端末が受ける ----
 
     fun parseHelloAck(p: ByteArray): HelloAckMsg = json(p) {
-        HelloAckMsg(it.getBoolean("ok"), it.optStringOrNull("reason"), it.getString("pcInstanceId"), it.getString("pcName"), it.getString("appVersion"))
+        HelloAckMsg(
+            it.getBoolean("ok"), it.optStringOrNull("reason"), it.getString("pcInstanceId"), it.getString("pcName"),
+            it.getString("appVersion"), it.optInt("port").takeIf { p -> p in 1..65535 },
+        )
     }
 
     fun parsePairChallenge(p: ByteArray): PairChallengeMsg = json(p) {

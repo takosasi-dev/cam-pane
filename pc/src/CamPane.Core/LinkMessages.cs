@@ -1,6 +1,6 @@
 // 接続・ペアリングのメッセージ(0x01〜0x06、0x30、0x31、0x3F、0x40)の中身の型と変換。JSON はキーが camelCase、null の項目は書かない。
 // null 許容でない項目が無い・null・型違いは FormatException。Hello は TabSpan の物から screen と decoder を除き app を足した(CamPane §9.2)。
-// DeskSlate 9965eec から写した(元は TabSpan)。番号は断りが無ければ TabSpan の仕様書の物。HelloAck の touchEnabled は形だけ残し、CamPane はいつも false を送る(契約)。
+// DeskSlate 9965eec から写し、40b8e0e までの直しを合わせた(元は TabSpan)。番号は断りが無ければ TabSpan の仕様書の物。HelloAck の touchEnabled は形だけ残し、CamPane はいつも false を送る(契約)。
 using System.Buffers.Binary;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -10,7 +10,9 @@ namespace CamPane.Core;
 
 /// <summary>App は null 許容にしてある。無い・"campane" でない Hello には、Link が HelloAck(reason=version) を返す。</summary>
 public sealed record HelloMsg(int ProtocolVersion, string? App, string DeviceId, string? Token, string DeviceName, string AppVersion);
-public sealed record HelloAckMsg(bool Ok, string? Reason, string PcInstanceId, string PcName, string AppVersion, bool TouchEnabled);
+
+/// <param name="Port">待ち受けの番号(通した時だけ。前の版の PC は送らない)。USB の口の番号はいつも同じなので、端末はここで知り、無線でつなぐ時に使う。</param>
+public sealed record HelloAckMsg(bool Ok, string? Reason, string PcInstanceId, string PcName, string AppVersion, bool TouchEnabled, int? Port = null);
 public sealed record PairRequestMsg(int ProtocolVersion, string DeviceId, string DeviceName, string ClientNonce); // Base64
 public sealed record PairChallengeMsg(string PcInstanceId, string PcName, string ServerNonce);
 public sealed record PairAcceptMsg(string Token);

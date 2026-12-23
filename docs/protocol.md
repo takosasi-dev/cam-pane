@@ -7,10 +7,14 @@
 
 | 項目 | 値 |
 |---|---|
-| ポート(既定) | 47817(TCP。LAN の探索を開いているときは同じ番号の UDP も) |
-| 待ち受け | 既定は `127.0.0.1` だけ(USB = `adb reverse tcp:47817 tcp:47817`)。LAN は設定で開いたときだけ |
+| ポート(既定) | 47817(TCP。PC の設定で変えられる)。探索の UDP は、TCP の番号を変えてもいつも 47817 |
+| 待ち受け | 既定は `127.0.0.1` だけ。LAN は設定で開いたときだけ |
+| USB | PC が `adb reverse tcp:47817 tcp:<待ち受けのポート>` を張り、端末はいつも `127.0.0.1:47817` につなぐ(PC が番号を変えても、端末側の番号は変わらない)。つながっていない間は 60 秒ごとに張り直す |
 | TLS | 1.2 と 1.3。PC がサーバー(ECDSA P-256 の自己署名、10 年)。端末は証明書の DER の SHA-256(指紋)で照合する |
 | 探索(LAN) | 端末 → `255.255.255.255:47817`(UDP)に ASCII の 1 行 `CAMPANE-DISCOVER 1 <deviceId>`。PC → 送り元へ `CAMPANE-HERE 1 <pcInstanceId> <tcpPort>`。台帳に無い端末・形の合わない行・512 バイトを超える物には返事をしない |
+| 同時の接続 | 1 台だけ。別の端末の `Hello` には `HelloAck(ok=false, reason=busy)`。同じ端末がつなぎ直してきた時は、トークンの照合が済んだ後に、前の接続を閉じて入れ替わる(3 秒まで待つ) |
+| 無通信 | PC は 1 秒ごとに Ping を送り、5 秒 Pong が返らなければ閉じる。端末は、5 秒の間に何も届かなければ閉じる(映像を送れていても、届いた物だけで数える) |
+| 認証の前の上限 | 枠の中身は 64 KiB まで、読み飛ばす知らない `type` は 8 個まで、待つのは全部で 10 秒。同じアドレスからの接続は同時に 8 本まで(USB は数えない。超えた分は TLS も始めずに閉じる) |
 | 端末のアプリ | `io.github.takosasidev.campane`(起動の component は `io.github.takosasidev.campane/.MainActivity`) |
 
 ## 枠
@@ -22,7 +26,7 @@
 | type | 名前 | 向き | payload |
 |---|---|---|---|
 | 0x01 | Hello | 端末 → PC | JSON(下) |
-| 0x02 | HelloAck | PC → 端末 | JSON `{ ok, reason?, pcInstanceId, pcName, appVersion, touchEnabled }`。`touchEnabled` は形だけ残し、いつも `false` |
+| 0x02 | HelloAck | PC → 端末 | JSON `{ ok, reason?, pcInstanceId, pcName, appVersion, touchEnabled, port? }`。`touchEnabled` は形だけ残し、いつも `false`。`port` は PC の待ち受けの番号で、通した時だけ付ける(端末は USB でつないだ時に覚え、LAN でつなぐ時に使う) |
 | 0x03 | PairRequest | 端末 → PC | JSON `{ protocolVersion, deviceId, deviceName, clientNonce }` |
 | 0x04 | PairChallenge | PC → 端末 | JSON `{ pcInstanceId, pcName, serverNonce }` |
 | 0x05 | PairAccept | PC → 端末 | JSON `{ token }` |
@@ -53,6 +57,8 @@ PC から端末へ送るのは HelloAck・PairChallenge・PairAccept・PairRejec
 
 `version` `auth` `busy` `blocked` `unpaired` `usb_only` `not_accepting` `full` `denied` `decoder` `shutdown` `user`(意味は TabSpan と同じ)。
 CamPane の PC は、`StreamConfig` が範囲の外・読めないときに `Bye(reason=decoder)` で閉じる。
+PC の設定でポートを変えた時と PC を終えた時は `Bye(reason=shutdown)`、LAN を切った時の LAN の接続と「切断」は `Bye(reason=user)`。
+PC は `Bye` を送った後、端末が閉じるのを 1 秒まで待つ(その間に届いた枠は読み捨てる。読み残したまま閉じると、送った `Bye` も捨てられるため)。
 
 ## 映像
 

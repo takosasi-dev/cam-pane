@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using CamPane.Core;
+using CamPane.Link;
 using CamPane.Platform;
 
 namespace CamPane.App;
@@ -136,6 +137,7 @@ public partial class MainWindow : Window
         : _host.Settings.UsbEnabled && _host.AdbMissing ? Strings.Get("Banner_AdbMissing")
         : _host.Watcher is { Unauthorized.Count: > 0 } ? Strings.Get("Banner_Unauthorized")
         : _host.Watcher is { ReverseFailing: true } ? Strings.Get("Banner_ReverseFailing")
+        : _host.DiscoveryUnavailable ? Strings.Format("Banner_Hidden", LinkOptions.DefaultPort)
         : null;
 
     /// <summary>設定の欄に今の値を入れる。</summary>

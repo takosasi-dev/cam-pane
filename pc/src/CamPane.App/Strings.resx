@@ -41,6 +41,7 @@
   <data name="Banner_AdbMissing" xml:space="preserve"><value>adb が見つかりません。USB でつなぐには Android SDK Platform-Tools を入れてください</value></data>
   <data name="Banner_Unauthorized" xml:space="preserve"><value>端末の画面で『USB デバッグを許可しますか』に『許可』を押してください</value></data>
   <data name="Banner_ReverseFailing" xml:space="preserve"><value>端末へのポートの転送(adb reverse)が続けて失敗しています</value></data>
+  <data name="Banner_Hidden" xml:space="preserve"><value>ほかのアプリが UDP の {0} 番を使っているので、端末は LAN からこの PC を見つけられません。USB か、端末にアドレスを入れればつながります</value></data>
   <data name="Footer" xml:space="preserve"><value>USB: {0}    LAN: {1}    ポート {2}</value></data>
   <data name="Footer_UsbOn" xml:space="preserve"><value>待ち受け中</value></data>
   <data name="Footer_UsbOff" xml:space="preserve"><value>止まっています</value></data>

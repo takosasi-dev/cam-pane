@@ -52,19 +52,80 @@ public sealed class LanAndUnpairTests
     [Fact]
     public async Task LAN_を入れると探索に返事をし_切ると探索を止める()
     {
-        await using var h = Harness.Start(options: new LinkOptions { LanEnabled = true, LanBindAddress = IPAddress.Loopback });
+        // 端末は、PC が待ち受けの番号を変えた事を知らない。探索はいつも同じ番号で待ち、返事で今の番号を教える
+        var ask = new IPEndPoint(IPAddress.Loopback, FreeUdpPort());
+        await using var h = Harness.Start(options: new LinkOptions { LanEnabled = true, LanBindAddress = IPAddress.Loopback }, discoveryPort: ask.Port);
         h.AddDevice("dev-1");
-        var at = h.Server.DiscoveryEndPoint;
-        Assert.NotNull(at);
-        Assert.Equal(h.Server.Port, at.Port);
         using (var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
         {
-            Assert.Equal($"CAMPANE-HERE 1 {h.Identity.PcInstanceId} {h.Server.Port}", await AskAsync(client, at, "CAMPANE-DISCOVER 1 dev-1"));
+            Assert.Equal($"CAMPANE-HERE 1 {h.Identity.PcInstanceId} {h.Server.Port}", await AskAsync(client, ask, "CAMPANE-DISCOVER 1 dev-1"));
+            var port = FreePort();
+            await h.Server.ReconfigureAsync(port, lanEnabled: true);
+            Assert.Equal($"CAMPANE-HERE 1 {h.Identity.PcInstanceId} {port}", await AskAsync(client, ask, "CAMPANE-DISCOVER 1 dev-1"));
         }
 
         await h.Server.ReconfigureAsync(0, lanEnabled: false);
         Assert.Null(h.Server.DiscoveryEndPoint);
         Assert.NotEqual(0, h.Server.Port);
+    }
+
+    /// <summary>ほかのアプリが探索の UDP を使っていても、USB と、アドレスを知っている端末はつながる。空いたら、つないだままで探索を始める。</summary>
+    [Fact]
+    public async Task 探索の_UDP_を使えなくても待ち受けは続け_空いたら始める()
+    {
+        using var other = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        var ask = (IPEndPoint)other.Client.LocalEndPoint!;
+        await using var h = Harness.Start(options: new LinkOptions { LanEnabled = true, LanBindAddress = IPAddress.Loopback }, discoveryPort: ask.Port);
+        Assert.True(h.Server.DiscoveryFailed);
+        var token = h.AddDevice("dev-1");
+        await using var d = await h.ConnectAsync();
+        await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        Assert.True((await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+        await WaitUntil(() => h.Server.Active is not null);
+        var session = h.Server.Active;
+
+        await h.Server.RetryDiscoveryAsync();
+        await h.Server.RetryDiscoveryAsync();
+        Assert.True(h.Server.DiscoveryFailed);
+        Assert.Single(h.Logs, l => l.Contains("探索の UDP", StringComparison.Ordinal)); // やり直しのたびには書かない
+
+        other.Dispose();
+        await h.Server.RetryDiscoveryAsync();
+        Assert.False(h.Server.DiscoveryFailed);
+        Assert.Same(session, h.Server.Active);
+        using var client = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        Assert.Equal($"CAMPANE-HERE 1 {h.Identity.PcInstanceId} {h.Server.Port}", await AskAsync(client, ask, "CAMPANE-DISCOVER 1 dev-1"));
+    }
+
+    [Fact]
+    public async Task LAN_を切ったら_探索を使えない印も消える()
+    {
+        using var other = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        await using var h = Harness.Start(options: new LinkOptions { LanEnabled = true, LanBindAddress = IPAddress.Loopback }, discoveryPort: ((IPEndPoint)other.Client.LocalEndPoint!).Port);
+        Assert.True(h.Server.DiscoveryFailed);
+        await h.Server.ReconfigureAsync(0, lanEnabled: false);
+        Assert.False(h.Server.DiscoveryFailed);
+        await h.Server.RetryDiscoveryAsync();
+        Assert.Null(h.Server.DiscoveryEndPoint); // LAN がオフの間は、やり直しでも始めない
+    }
+
+    /// <summary>端末が USB の口(いつも 47817)でつないだ時も、PC の本当の番号を知る。断る時は言わない。</summary>
+    [Fact]
+    public async Task 通した時は_HelloAck_で待ち受けの番号を教える()
+    {
+        await using var h = Harness.Start();
+        var token = h.AddDevice("dev-1");
+        await using (var bad = await h.ConnectAsync())
+        {
+            await bad.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", new byte[32]));
+            var no = await bad.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck);
+            Assert.Equal((false, "auth", (int?)null), (no.Ok, no.Reason, no.Port));
+        }
+
+        await using var d = await h.ConnectAsync();
+        await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        var ack = await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck);
+        Assert.Equal((true, h.Server.Port), (ack.Ok, ack.Port));
     }
 
     [Fact]
@@ -98,7 +159,7 @@ public sealed class LanAndUnpairTests
 
         var port = FreePort();
         await h.Server.ReconfigureAsync(port, lanEnabled: false);
-        Assert.Equal("user", await ReadByeAsync(d));
+        Assert.Equal("shutdown", await ReadByeAsync(d)); // user だと、端末はつなぎ直すのをやめてしまう
         Assert.Equal(port, h.Server.Port);
         await using var again = await h.ConnectAsync();
         await again.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
@@ -152,6 +213,75 @@ public sealed class LanAndUnpairTests
         await after.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
         var ack = await after.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck);
         Assert.Equal((false, "auth"), (ack.Ok, ack.Reason));
+    }
+
+    [Fact]
+    public async Task 解除は_台帳を書けなくても_つないでいる端末を閉じる()
+    {
+        await using var h = Harness.Start();
+        var token = h.AddDevice("dev-1");
+        await using var d = await h.ConnectAsync();
+        await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        Assert.True((await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+        await WaitUntil(() => h.Server.Active is not null);
+        h.OnSave = () => throw new IOException("書けない(偽)");
+        await Assert.ThrowsAsync<IOException>(() => h.Server.UnpairAsync("dev-1")); // 画面が知らせる(再起動すると戻ってしまうため)
+        Assert.Equal("unpaired", await ReadByeAsync(d));
+        await WaitUntil(() => h.Server.Active is null);
+    }
+
+    [Fact]
+    public async Task 握手の途中で解除されたら通さない()
+    {
+        await using var h = Harness.Start();
+        var token = h.AddDevice("dev-1");
+        h.OnSave = () => h.Registry.Remove("dev-1"); // トークンを照合した後、つないだ事になる前
+        await using var d = await h.ConnectAsync();
+        await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        var ack = await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck);
+        Assert.Equal((false, "auth"), (ack.Ok, ack.Reason));
+        await WaitUntil(() => h.Server.Active is null);
+    }
+
+    [Fact]
+    public async Task 握手の途中で_LAN_を切られたら_LAN_からの接続を通さない()
+    {
+        var calls = 0;
+        await using var h = Harness.Start((_, ct) =>
+        {
+            calls++;
+            return Task.Delay(Timeout.Infinite, ct);
+        }, new LinkOptions { LanEnabled = true, LanBindAddress = IPAddress.Loopback });
+        var token = h.AddDevice("dev-1");
+        var off = false;
+        h.OnSave = () =>
+        {
+            if (!off)
+            {
+                off = true;
+                h.Server.ReconfigureAsync(0, lanEnabled: false).GetAwaiter().GetResult();
+            }
+        };
+        await using var lan = await PlainLink.OpenAsync(h.Server, IPAddress.Parse("192.168.10.20"));
+        await lan.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        await lan.Served.WaitAsync(TimeSpan.FromSeconds(5)); // 何も返さずに閉じる
+        Assert.True(off);
+        Assert.Null(h.Server.Active);
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public async Task LAN_のアドレスの遮断は_TLS_の直後に閉じる()
+    {
+        await using var h = Harness.Start();
+        var from = IPAddress.Parse("192.168.10.21");
+        for (var i = 0; i < AuthThrottle.MaxFailures; i++)
+        {
+            h.Throttle.Fail(from.ToString());
+        }
+
+        await using var lan = await PlainLink.OpenAsync(h.Server, from);
+        Assert.Equal("blocked", await lan.ReadByeAsync()); // 端末が名乗る前
     }
 
     [Fact]
@@ -214,6 +344,12 @@ public sealed class LanAndUnpairTests
         return ((IPEndPoint)probe.LocalEndpoint).Port;
     }
 
+    private static int FreeUdpPort()
+    {
+        using var probe = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
+        return ((IPEndPoint)probe.Client.LocalEndPoint!).Port;
+    }
+
     /// <summary>Ping を読み飛ばして Bye の reason を返す。Bye の前に閉じられたら null。</summary>
     private static async Task<string?> ReadByeAsync(FakeDevice d)
     {
@@ -250,6 +386,9 @@ public sealed class LanAndUnpairTests
         {
             (_listener, _client, _server, _serve) = (listener, client, server, serve);
         }
+
+        /// <summary>サーバーがこの接続を扱い終わったら終わる。</summary>
+        public Task Served => _serve;
 
         public static async Task<PlainLink> OpenAsync(LinkServer server, IPAddress remote)
         {

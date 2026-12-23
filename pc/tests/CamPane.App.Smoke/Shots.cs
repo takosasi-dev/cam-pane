@@ -58,6 +58,8 @@ internal static partial class Program
         main.ShowSession("dtab d-01J", usb: true, config, 30);
         Save(Shot("showing"));
         Save(Shot("showing-narrow", 480, 560));
+        main.FooterText.Text = Strings.Format("Footer", Strings.Get("Footer_UsbOn"), Strings.Get("Footer_LanOff"), 47817); // README の写真: 下の帯の文は動いている時の物にする
+        Save(Shot("readme", 600, 480));
         System.Windows.Documents.TextElement.SetFontSize(stage, 12); // 文字を 1 段小さく(既定 13)
         Save(Shot("showing-text12"));
         System.Windows.Documents.TextElement.SetFontSize(stage, 13);

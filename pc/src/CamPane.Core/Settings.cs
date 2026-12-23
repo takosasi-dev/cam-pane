@@ -1,6 +1,7 @@
 // PC 側の設定(仕様書 §9.3)と、その読み書き(TabSpan の FR-26)。範囲の外の値・null は既定に直す。
 // 読めない(壊れた JSON、知らない schemaVersion)ときは既定値にし、元のファイルを settings.broken-<yyyyMMdd-HHmmss>.json に残す。
-// 書くときは、同じフォルダの一時ファイルに書いてから置き換える。
+// 読み書きは AtomicFile(一時ファイルに書いてから置き換える。ほかのアプリが開いている間は少し待つ)。
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
@@ -79,7 +80,7 @@ public sealed class SettingsStore(string path, IClock clock)
         Settings? loaded;
         try
         {
-            loaded = JsonSerializer.Deserialize<Settings>(File.ReadAllBytes(path), Options);
+            loaded = JsonSerializer.Deserialize<Settings>(AtomicFile.Read(path, File.ReadAllBytes), Options);
         }
         catch (JsonException)
         {
@@ -88,21 +89,13 @@ public sealed class SettingsStore(string path, IClock clock)
 
         if (loaded is null || loaded.SchemaVersion != Settings.CurrentSchema)
         {
-            var broken = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $"settings.broken-{clock.UtcNow.ToLocalTime():yyyyMMdd-HHmmss}.json");
-            File.Move(path, broken, overwrite: true);
-            return (new Settings(), broken);
+            return (new Settings(), AtomicFile.SetAside(path, clock.UtcNow));
         }
 
         return (loaded.Normalize(), null);
     }
 
-    public void Save(Settings settings)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, Serialize(settings));
-        File.Move(temp, path, overwrite: true);
-    }
+    public void Save(Settings settings) => AtomicFile.Write(path, Encoding.UTF8.GetBytes(Serialize(settings)));
 
     public static string Serialize(Settings settings) => JsonSerializer.Serialize(settings, Options);
 }

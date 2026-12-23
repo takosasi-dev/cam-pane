@@ -1,6 +1,6 @@
 // 端末の台帳 devices.json の読み書き。表そのものと照合は Core の DeviceRegistry。
 // 読めないときは *.broken-<時刻> に残して空から始める(§10)。トークンはハッシュだけを置く(INV-11)。
-// DeskSlate 9965eec から写した(元は TabSpan)。番号は断りが無ければ TabSpan の仕様書の物。
+// DeskSlate 9965eec から写し、40b8e0e までの直しを合わせた(元は TabSpan)。番号は断りが無ければ TabSpan の仕様書の物。
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
@@ -26,7 +26,7 @@ public static class DeviceStore
 
         try
         {
-            var entries = JsonSerializer.Deserialize<List<DeviceEntry>>(File.ReadAllBytes(path), Options);
+            var entries = JsonSerializer.Deserialize<List<DeviceEntry>>(AtomicFile.Read(path, File.ReadAllBytes), Options);
             if (entries is not null && entries.All(e => e is { DeviceId: not null, Name: not null, TokenSha256.Length: 64 }))
             {
                 return (entries, null);

@@ -7,5 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <SatelliteResourceLanguages>ja;en</SatelliteResourceLanguages>
+    <!-- 版は端末の側(android\app\build.gradle.kts の versionName)と同じ物。変えるのはそちらの 1 か所だけ -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\android\app\build.gradle.kts')), '(?&lt;=versionName = &quot;)[0-9.]+').Value)</Version>
   </PropertyGroup>
 </Project>

@@ -27,6 +27,10 @@ data class PcEntry(
         .put("pairedAt", pairedAt).put("port", port)
         .put("lastHost", lastHost).put("manualHost", manualHost) // null なら書かない
 
+    /** つながった後に覚える物: 名前と、LAN ならつながったアドレスとポート、USB なら PC が言ったポート(アドレスは前のまま)。 */
+    fun after(ack: HelloAckMsg, lanHost: String?, port: Int) =
+        copy(pcName = ack.pcName, lastHost = lanHost ?: lastHost, port = if (lanHost != null) port else ack.port ?: this.port)
+
     companion object {
         /** 後から足した項目は無くてもよい(v0.2.0 の行)。 */
         fun fromJson(o: JSONObject) = PcEntry(

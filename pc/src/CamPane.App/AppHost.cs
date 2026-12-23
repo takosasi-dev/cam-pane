@@ -6,6 +6,7 @@ using System.Net.Sockets;
 using CamPane.Core;
 using CamPane.Link;
 using CamPane.Platform;
+using Microsoft.Win32;
 
 namespace CamPane.App;
 
@@ -21,6 +22,9 @@ public sealed class AppHost : IAsyncDisposable
 {
     private static readonly TimeSpan AdbPoll = TimeSpan.FromSeconds(3); // TabSpan の adbPollSec の既定(CamPane の設定には無い)
 
+    /// <summary>使えなかった物(adb・待ち受けのポート・台帳の保存)をやり直す間隔。確かめだけが短くする。</summary>
+    internal static TimeSpan RetryEvery { get; set; } = TimeSpan.FromSeconds(30);
+
     private readonly IClock _clock;
     private readonly DataPaths _paths = DataPaths.Resolve();
     private readonly SettingsStore _settingsStore;
@@ -32,15 +36,20 @@ public sealed class AppHost : IAsyncDisposable
     private readonly IAdbRunner _adbRunner;
     private readonly Func<IVideoDecoder> _createDecoder;
     private readonly SemaphoreSlim _adbGate = new(1, 1);
+    private readonly IDisposable _resumeWatch;
+    private readonly Task _retryLoop;
     private CancellationTokenSource _adbStop = new();
     private Task _adbLoop = Task.CompletedTask;
     private StreamReceiver? _receiver;
+    private volatile bool _devicesUnsaved;
 
     /// <param name="runKey">自動起動の書き込み先(既定は HKCU の Run キー)。</param>
     /// <param name="adbRunner">adb を呼ぶ口(既定は本物のプロセス)。</param>
     /// <param name="clock">時計(既定は本物)。</param>
     /// <param name="createDecoder">H.264 のデコーダー(既定は Media Foundation)。</param>
-    public AppHost(IRunKey? runKey = null, IAdbRunner? adbRunner = null, IClock? clock = null, Func<IVideoDecoder>? createDecoder = null)
+    /// <param name="watchResume">スリープからの復帰を知らせる口(既定は SystemEvents.PowerModeChanged)。返した物を Dispose で外す。</param>
+    public AppHost(IRunKey? runKey = null, IAdbRunner? adbRunner = null, IClock? clock = null, Func<IVideoDecoder>? createDecoder = null,
+        Func<Action, IDisposable>? watchResume = null)
     {
         _clock = clock ?? SystemClock.Instance;
         _runKey = runKey ?? new RegistryRunKey();
@@ -80,8 +89,11 @@ public sealed class AppHost : IAsyncDisposable
 
         if (Settings.UsbEnabled)
         {
-            _adbLoop = StartAdbAsync(_adbStop.Token);
+            _adbLoop = Loops.KeepAsync("adb の見回り", StartAdbAsync, Log.Write, _adbStop.Token);
         }
+
+        _resumeWatch = (watchResume ?? WatchPowerResume)(OnResume);
+        _retryLoop = Task.Run(() => Loops.KeepAsync("やり直しの見回り", RetryAsync, Log.Write, _stop.Token));
     }
 
     public FileLog Log { get; }
@@ -89,6 +101,9 @@ public sealed class AppHost : IAsyncDisposable
     public Settings Settings { get; private set; }
 
     public bool PortUnavailable { get; private set; }
+
+    /// <summary>LAN がオンなのに、端末からの探索(UDP)を受けられない。USB と、アドレスを知っている端末はつながる(自動でやり直している)。</summary>
+    public bool DiscoveryUnavailable => _server.DiscoveryFailed;
 
     public bool PairingDataLost { get; }
 
@@ -219,6 +234,61 @@ public sealed class AppHost : IAsyncDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>スリープから戻った(TabSpan の §10): 待ち受けと adb の見回りを作り直す(眠っている間に、端末側の待ち受けは消えている)。</summary>
+    private void OnResume()
+    {
+        Log.Write("スリープから戻った");
+        _ = ReconfigureAsync(Settings, portChanged: false);
+        Watcher?.StartOver();
+    }
+
+    /// <summary>既定の復帰の口: SystemEvents.PowerModeChanged の Resume だけを拾う(static の事なので Dispose で外す)。</summary>
+    private static IDisposable WatchPowerResume(Action resumed)
+    {
+        void OnPower(object? sender, PowerModeChangedEventArgs e)
+        {
+            if (e.Mode == PowerModes.Resume)
+            {
+                resumed();
+            }
+        }
+
+        SystemEvents.PowerModeChanged += OnPower;
+        return new Unsubscriber(() => SystemEvents.PowerModeChanged -= OnPower);
+    }
+
+    private sealed class Unsubscriber(Action undo) : IDisposable
+    {
+        public void Dispose() => undo();
+    }
+
+    /// <summary>使えなかった物を RetryEvery ごとにやり直す: 待ち受けのポートと探索の UDP(ほかのアプリが放した後)、台帳の保存。adb は StartAdbAsync が自分でやり直す。</summary>
+    private async Task RetryAsync(CancellationToken ct)
+    {
+        while (true)
+        {
+            await Task.Delay(RetryEvery, ct).ConfigureAwait(false);
+            if (PortUnavailable)
+            {
+                await ReconfigureAsync(Settings, portChanged: false).ConfigureAwait(false);
+            }
+            else if (DiscoveryUnavailable)
+            {
+                await _server.RetryDiscoveryAsync().ConfigureAwait(false);
+                if (!DiscoveryUnavailable)
+                {
+                    Log.Write("探索の UDP を使えるようになった");
+                    Changed?.Invoke();
+                }
+            }
+
+            if (_devicesUnsaved)
+            {
+                SaveDevices();
+            }
+        }
+    }
+
     private async Task ReconfigureAsync(Settings next, bool portChanged)
     {
         try
@@ -229,8 +299,12 @@ public sealed class AppHost : IAsyncDisposable
         }
         catch (SocketException ex)
         {
+            if (!PortUnavailable || portChanged)
+            {
+                Log.Write($"ポート {next.Port} を使えない: {ex.SocketErrorCode}"); // やり直しのたびには書かない
+            }
+
             PortUnavailable = true;
-            Log.Write($"ポート {next.Port} を使えない: {ex.SocketErrorCode}");
         }
 
         if (portChanged)
@@ -284,7 +358,7 @@ public sealed class AppHost : IAsyncDisposable
             _adbStop = new CancellationTokenSource();
             if (Settings.UsbEnabled && !_stop.IsCancellationRequested)
             {
-                _adbLoop = StartAdbAsync(_adbStop.Token);
+                _adbLoop = Loops.KeepAsync("adb の見回り", StartAdbAsync, Log.Write, _adbStop.Token);
             }
         }
         finally
@@ -295,30 +369,34 @@ public sealed class AppHost : IAsyncDisposable
         Changed?.Invoke();
     }
 
+    /// <summary>adb を探して見回る。ct の取り消し(USB を切った・adb の設定を変えた・終了)まで。</summary>
     private async Task StartAdbAsync(CancellationToken ct)
     {
-        try
+        string? adb;
+        while ((adb = await AdbLocator.FindAsync(Settings.AdbPath, Environment.GetEnvironmentVariable("PATH"),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), _adbRunner, ct).ConfigureAwait(false)) is null)
         {
-            var adb = await AdbLocator.FindAsync(Settings.AdbPath, Environment.GetEnvironmentVariable("PATH"),
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), _adbRunner, ct).ConfigureAwait(false);
-            if (adb is null)
+            if (!AdbMissing)
             {
                 AdbMissing = true;
                 Log.Write("adb が見つからない");
                 Changed?.Invoke();
-                return;
             }
 
-            // CamPane の FR-1 は TabSpan の FR-7(am start)を含まない。reverse だけを張る
-            Watcher = new AdbWatcher(_adbRunner, adb, Settings.Port, () => false, Log.Write);
-            Watcher.Changed += () => Changed?.Invoke();
-            Changed?.Invoke();
-            await Watcher.RunAsync(AdbPoll, ct).ConfigureAwait(false);
+            await Task.Delay(RetryEvery, ct).ConfigureAwait(false); // 後から入れた・入れ替えの途中だった adb を拾う
         }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+
+        if (AdbMissing)
         {
-            // 止めた(USB を切った・adb の設定を変えた・終了)
+            AdbMissing = false;
+            Log.Write("adb が見つかった");
         }
+
+        // CamPane の FR-1 は TabSpan の FR-7(am start)を含まない。reverse だけを張る
+        Watcher = new AdbWatcher(_adbRunner, adb, Settings.Port, () => false, Log.Write, () => Session is not null, _clock);
+        Watcher.Changed += () => Changed?.Invoke();
+        Changed?.Invoke();
+        await Watcher.RunAsync(AdbPoll, ct).ConfigureAwait(false);
     }
 
     private async Task OnSessionAsync(LinkSession session, CancellationToken ct)
@@ -357,11 +435,25 @@ public sealed class AppHost : IAsyncDisposable
         }
     }
 
+    /// <summary>台帳を書く。書けなくても例外にせず(解除もペアリングも今すぐ効かせる)、RetryAsync が書き直す。</summary>
     private void SaveDevices()
     {
         lock (_saveLock)
         {
-            DeviceStore.Save(_paths.Devices, _registry.Entries);
+            try
+            {
+                DeviceStore.Save(_paths.Devices, _registry.Entries);
+                _devicesUnsaved = false;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (!_devicesUnsaved)
+                {
+                    Log.Write($"端末の一覧を保存できない(直るまでやり直す): {ex.GetType().Name}");
+                }
+
+                _devicesUnsaved = true;
+            }
         }
     }
 
@@ -370,7 +462,9 @@ public sealed class AppHost : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _resumeWatch.Dispose();
         await _stop.CancelAsync().ConfigureAwait(false);
+        await _retryLoop.ConfigureAwait(false); // 閉じた後に待ち受けを作り直さない
         await _adbGate.WaitAsync().ConfigureAwait(false);
         await _adbStop.CancelAsync().ConfigureAwait(false);
         await _server.DisposeAsync().ConfigureAwait(false); // Bye(shutdown)
@@ -379,6 +473,11 @@ public sealed class AppHost : IAsyncDisposable
         {
             using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             await w.RemoveAllAsync(cleanup.Token).ConfigureAwait(false);
+        }
+
+        if (_devicesUnsaved)
+        {
+            SaveDevices(); // まだ書けていなければ、終わる前にもう 1 回
         }
 
         _adbStop.Dispose();

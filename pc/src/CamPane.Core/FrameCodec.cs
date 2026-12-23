@@ -13,7 +13,7 @@ public sealed class FrameTooLargeException : Exception
     {
     }
 
-    public FrameTooLargeException(uint length) : base($"枠の長さ {length} が上限 {FrameCodec.MaxPayload} を超えている")
+    public FrameTooLargeException(uint length, int max = FrameCodec.MaxPayload) : base($"枠の長さ {length} が上限 {max} を超えている")
     {
         Length = length;
     }
@@ -44,7 +44,10 @@ public static class FrameCodec
     }
 
     /// <summary>枠を 1 つ読む。最初の 1 バイトの前で終わっていれば null。ヘッダーや中身の途中で切れたら EndOfStreamException。</summary>
-    public static async ValueTask<Frame?> ReadAsync(Stream s, CancellationToken ct)
+    public static ValueTask<Frame?> ReadAsync(Stream s, CancellationToken ct) => ReadAsync(s, MaxPayload, ct);
+
+    /// <param name="max">受ける中身の長さの上限(認証の前は短くする)。</param>
+    public static async ValueTask<Frame?> ReadAsync(Stream s, int max, CancellationToken ct)
     {
         var header = new byte[HeaderSize];
         var got = await s.ReadAtLeastAsync(header, HeaderSize, throwOnEndOfStream: false, ct).ConfigureAwait(false);
@@ -60,9 +63,9 @@ public static class FrameCodec
 
         // uint のまま比べる(int にすると 0x80000000 以上が負になって上限をすり抜ける)
         var length = BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(1));
-        if (length > MaxPayload)
+        if (length > max)
         {
-            throw new FrameTooLargeException(length);
+            throw new FrameTooLargeException(length, max);
         }
 
         var payload = new byte[length];

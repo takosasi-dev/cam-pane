@@ -138,7 +138,8 @@ internal static partial class Program
         var runKey = new FakeRunKey();
         var adb = new FakeAdb();
         var decoders = new FakeDecoders();
-        var host = new AppHost(runKey, adb, null, decoders.Create);
+        var resume = new FakeResume();
+        var host = new AppHost(runKey, adb, null, decoders.Create, resume.Watch);
         try
         {
             CheckHost(host, paths, runKey);
@@ -162,6 +163,7 @@ internal static partial class Program
         }
 
         Check(adb.Calls.All(c => c.Length == 1 && c[0] == "version"), "adb には version だけを(偽物に)頼む: " + string.Join(" | ", adb.Calls.Select(c => string.Join(' ', c))));
+        CheckRecovery(paths);
     }
 
     private static void CheckStrings()
@@ -377,6 +379,20 @@ internal static partial class Program
     {
         public List<string[]> Calls { get; } = [];
 
+        /// <summary>真なら、端末が 1 台つながっている adb のふりをする。</summary>
+        public bool Working { get; set; }
+
+        public int Reverses
+        {
+            get
+            {
+                lock (Calls)
+                {
+                    return Calls.Count(c => c.Length == 5 && c[2] == "reverse" && c[3] != "--remove");
+                }
+            }
+        }
+
         public Task<AdbResult> RunAsync(string adbPath, IReadOnlyList<string> args, CancellationToken ct)
         {
             lock (Calls)
@@ -384,7 +400,9 @@ internal static partial class Program
                 Calls.Add([.. args]);
             }
 
-            return Task.FromResult(new AdbResult(1, "")); // version が通らない = 使えない
+            return Task.FromResult(Working
+                ? new AdbResult(0, args[0] == "devices" ? "List of devices attached\nFAKE1\tdevice\n" : "")
+                : new AdbResult(1, "")); // version が通らない = 使えない
         }
     }
 

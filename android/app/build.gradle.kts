@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.takosasidev.campane"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
     }
 
     // 配布の鍵は環境変数で渡したときだけ使う(TabSpan と同じ形)。鍵とパスワードをリポジトリに入れない

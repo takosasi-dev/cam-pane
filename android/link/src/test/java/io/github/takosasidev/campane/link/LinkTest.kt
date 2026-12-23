@@ -202,6 +202,15 @@ class LinkTest {
         assertTrue(Messages.parseHelloAck("""{"ok":true,"pcInstanceId":"p","pcName":"PC","appVersion":"0.1.0"}""".toByteArray()).ok)
     }
 
+    /** PC の待ち受けの番号は、言わない PC もある。番号に使えない値は、言わなかったのと同じ。 */
+    @Test
+    fun helloAckPort() {
+        fun port(field: String) =
+            Messages.parseHelloAck("""{"ok":true,"pcInstanceId":"p","pcName":"PC","appVersion":"0.2.0","touchEnabled":false$field}""".toByteArray()).port
+        assertEquals(50000, port(""","port":50000"""))
+        for (none in listOf("", ""","port":null""", ""","port":0""", ""","port":-1""", ""","port":65536""", ""","port":"x"""")) assertNull(none, port(none))
+    }
+
     @Test
     fun missingFieldOrBrokenJsonIsProtocolException() {
         for (text in listOf("""{"ok":true}""", "not json", """{"token":1}""".substring(0, 5))) {

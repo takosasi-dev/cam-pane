@@ -2,11 +2,11 @@
 
 CamPane 自身のコードは MIT です。ビルドのときに NuGet と Maven から取る物、配布物に同梱する物と、そのライセンスは次のとおりです(2026-11-24 に確認。PC 側は各パッケージの nuspec とライセンスの本文、Android 側は Gradle の依存の一覧と各プロジェクトが公表しているライセンス)。
 
-ライセンスの本文は [licenses/](licenses/) にあり、これから作る Windows の zip にも入ります。v0.0.1 と v0.0.2 の分は、2026-12-23 に、リリースのページへ `CamPane-Probe-licenses.zip` として足しました。
+ライセンスの本文は [licenses/](licenses/) にあり、v0.1.1 からは Windows の zip にも入っています。v0.0.1 と v0.0.2 の分は、2026-12-23 に、リリースのページへ `CamPane-Probe-licenses.zip` として足しました。
 
-In English: CamPane's own code is under the MIT License. The license texts are in [licenses/](licenses/) and are included in Windows zips built from now on; for v0.0.1 and v0.0.2 they are attached to the release pages as `CamPane-Probe-licenses.zip`.
+In English: CamPane's own code is under the MIT License. The license texts are in [licenses/](licenses/) and are included in the Windows zips from v0.1.1; for v0.0.1 and v0.0.2 they are attached to the release pages as `CamPane-Probe-licenses.zip`.
 
-## PC 側(ビルドの時だけ使う物。出力には入らない)
+## PC 側(ビルドの時だけ使う物。配る物には入らない)
 
 | パッケージ | 版 | ライセンス | 役目 |
 |---|---|---|---|
@@ -15,7 +15,7 @@ In English: CamPane's own code is under the MIT License. The license texts are i
 | Microsoft.Windows.WDK.Win32Metadata | 0.13.25-experimental | Microsoft Windows SDK のライセンス | 同上 |
 | Microsoft.Windows.SDK.Win32Docs | 0.1.42-alpha | Microsoft Windows SDK のライセンス | 同上(説明文) |
 
-Windows SDK のライセンスの 3 つは、このリポジトリにも、ビルドした exe の隣にも入りません。
+Windows SDK のライセンスの 3 つは、このリポジトリにも、配る zip にも入りません。自分でビルドすると、`CamPane.Platform.pdb` と `CamPane.Probe.pdb`(デバッグ用の記号)に、`Win32Docs` の説明文の一部が入ります。ビルドした物を配るときは、この 2 つを外してください(`tools/publish.ps1` は外します)。
 
 ## PC 側(参照するが、出力には入らない物)
 
@@ -35,7 +35,7 @@ Windows SDK のライセンスの 3 つは、このリポジトリにも、ビ�
 
 ## PC 側(Windows の zip に同梱する物)
 
-Releases の Windows の zip は、.NET を入れていない PC でも動くように、次のランタイムを同梱しています(自己完結型の発行。版は zip を作った SDK による。v0.0.1 と v0.0.2 は 10.0.11)。
+Releases の Windows の zip は、.NET を入れていない PC でも動くように、次のランタイムを同梱しています(自己完結型の発行。版は zip を作った SDK による。v0.1.1 は 10.0.16、v0.0.1 と v0.0.2 は 10.0.11)。
 
 | 同梱する物 | ライセンス | ライセンスの本文 | ソース |
 |---|---|---|---|

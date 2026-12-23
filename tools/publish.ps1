@@ -23,6 +23,8 @@ if (-not $SkipPc) {
         & dotnet publish (Join-Path $root "pc\src\$proj\$proj.csproj") -c Release -r win-x64 --self-contained true -o $folder -nologo -v q
         if ($LASTEXITCODE -ne 0) { throw "$proj の publish に失敗しました" }
     }
+    # CsWin32 を使う 2 つの .pdb には、自動で作られたソースが Microsoft の API の説明文(Windows SDK のライセンス)ごと入る。配る物から外す(ほかの .pdb は、ログに行番号を出すために残す)
+    Remove-Item (Join-Path $folder 'CamPane.Platform.pdb'), (Join-Path $folder 'CamPane.Probe.pdb')
     foreach ($doc in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md', 'README.en.md') {
         Copy-Item (Join-Path $root $doc) $folder
     }

@@ -73,8 +73,8 @@ class LanTest {
         assertEquals(
             listOf(
                 Attempt(Route.USB, "127.0.0.1", 47817),
-                Attempt(Route.LAST, "192.168.1.20", 47817, "a"),
-                Attempt(Route.MANUAL, "192.168.1.30", 47817, "a"),
+                Attempt(Route.LAST, "192.168.1.20", 47817, setOf("a")),
+                Attempt(Route.MANUAL, "192.168.1.30", 47817, setOf("a")),
                 Attempt(Route.DISCOVER, null, 47817),
             ),
             plan,
@@ -86,7 +86,7 @@ class LanTest {
         val plan = ConnectOrder.plan(listOf(pc("a", manual = "10.0.0.1"), pc("b", last = "10.0.0.2")), lan = true)
         assertEquals(listOf(Route.USB, Route.LAST, Route.MANUAL, Route.DISCOVER), plan.map { it.route })
         assertEquals("10.0.0.2", plan[1].host)
-        assertEquals("b", plan[1].pcInstanceId)
+        assertEquals(setOf("b"), plan[1].owners)
     }
 
     @Test
@@ -101,18 +101,37 @@ class LanTest {
             lan = true,
         )
         assertEquals(
-            listOf(Attempt(Route.USB, "127.0.0.1", 47817), Attempt(Route.LAST, "10.0.0.2", 47817, "a"), Attempt(Route.DISCOVER, null, 47817)),
+            listOf(Attempt(Route.USB, "127.0.0.1", 47817), Attempt(Route.LAST, "10.0.0.2", 47817, setOf("a")), Attempt(Route.DISCOVER, null, 47817)),
             plan,
         )
     }
 
+    /** PC の鍵が作り直されて組み直した後: 古い行と新しい行が同じアドレスを持つ。1 度の試しで、どちらの鍵でもつながる(番号が違えば別の口)。 */
     @Test
-    fun eachRememberedPortIsTried() {
-        val plan = ConnectOrder.plan(listOf(pc("a"), pc("b", port = 50000)), lan = true)
+    fun oneAddressOfTwoPcsAcceptsEitherKey() {
+        val plan = ConnectOrder.plan(
+            listOf(pc("old", last = "10.0.0.2"), pc("new", manual = "10.0.0.2"), pc("other", port = 50000, last = "10.0.0.2")),
+            lan = true,
+        )
         assertEquals(
             listOf(
-                Attempt(Route.USB, "127.0.0.1", 47817), Attempt(Route.USB, "127.0.0.1", 50000),
-                Attempt(Route.DISCOVER, null, 47817), Attempt(Route.DISCOVER, null, 50000),
+                Attempt(Route.USB, "127.0.0.1", 47817),
+                Attempt(Route.LAST, "10.0.0.2", 47817, setOf("old", "new")), Attempt(Route.LAST, "10.0.0.2", 50000, setOf("other")),
+                Attempt(Route.DISCOVER, null, 47817),
+            ),
+            plan,
+        )
+    }
+
+    /** USB の口(端末側)と探す時の UDP はいつも 47817。PC の待ち受けの番号が変わっても、USB の口は PC 側が張り替える。覚えた番号は LAN の番地にだけ使う。 */
+    @Test
+    fun usbAndSearchUseTheFixedPortAndLanUsesTheRememberedOne() {
+        val plan = ConnectOrder.plan(listOf(pc("b", port = 50000, last = "10.0.0.2", manual = "10.0.0.3"), pc("a")), lan = true)
+        assertEquals(
+            listOf(
+                Attempt(Route.USB, "127.0.0.1", 47817),
+                Attempt(Route.LAST, "10.0.0.2", 50000, setOf("b")), Attempt(Route.MANUAL, "10.0.0.3", 50000, setOf("b")),
+                Attempt(Route.DISCOVER, null, 47817),
             ),
             plan,
         )
@@ -146,6 +165,16 @@ class LanTest {
         val e = PcEntry("id", "name", "FP", "TOK", pairedAt = 1_700_000_000_000, port = 50000, lastHost = "10.0.0.2", manualHost = null)
         assertEquals(e, PcEntry.fromJson(JSONObject(e.toJson().toString())))
         assertFalse(e.toJson().has("manualHost"))
+    }
+
+    /** PC のポートを変えていても、USB で 1 度つなげば、次に LAN でつなぐ番号が分かる(前の版の PC は言わないので、前のまま)。 */
+    @Test
+    fun whatIsRememberedAfterJoining() {
+        val before = pc("a", last = "10.0.0.2", manual = "10.0.0.3")
+        val ack = HelloAckMsg(true, null, "a", "PC", "0.1.0", port = 50000)
+        assertEquals(before.copy(pcName = "PC", port = 50000), before.after(ack, null, LinkSocket.PORT))
+        assertEquals(before.copy(pcName = "PC", port = 50001), before.copy(port = 50001).after(ack.copy(port = null), null, LinkSocket.PORT))
+        assertEquals(before.copy(pcName = "PC", port = 47900, lastHost = "10.0.0.9"), before.after(ack, "10.0.0.9", 47900))
     }
 
     @Test

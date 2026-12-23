@@ -41,6 +41,7 @@
   <data name="Banner_AdbMissing" xml:space="preserve"><value>adb was not found. Install Android SDK Platform-Tools to connect over USB</value></data>
   <data name="Banner_Unauthorized" xml:space="preserve"><value>On the device, allow USB debugging</value></data>
   <data name="Banner_ReverseFailing" xml:space="preserve"><value>Port forwarding to the device (adb reverse) keeps failing</value></data>
+  <data name="Banner_Hidden" xml:space="preserve"><value>Another app is using UDP port {0}, so devices cannot find this PC on the LAN. USB still works, and so does entering this PC's address on the device</value></data>
   <data name="Footer" xml:space="preserve"><value>USB: {0}    LAN: {1}    Port {2}</value></data>
   <data name="Footer_UsbOn" xml:space="preserve"><value>Listening</value></data>
   <data name="Footer_UsbOff" xml:space="preserve"><value>Stopped</value></data>

@@ -1,6 +1,6 @@
 // LAN の探索(§9.5・FR-5): 「CAMPANE-DISCOVER 1 <deviceId>」に、台帳にある端末からだけ「CAMPANE-HERE 1 <pcInstanceId> <tcpPort>」を返す。
 // 512 バイトを超える・形が合わない・台帳に無い問い合わせには黙る。PC からは同報しない(返事は送り元へのユニキャストだけ)。
-// DeskSlate 9965eec から写した(元は TabSpan)。番号は断りが無ければ TabSpan の仕様書の物。
+// DeskSlate 9965eec から写し、40b8e0e までの直しを合わせた(元は TabSpan)。番号は断りが無ければ TabSpan の仕様書の物。
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -68,6 +68,11 @@ public sealed class DiscoveryResponder(IPEndPoint bind, Func<string, bool> isPai
             catch (SocketException ex) when (ex.SocketErrorCode is SocketError.ConnectionReset or SocketError.MessageSize)
             {
                 continue; // 前の返事の宛先が閉じていた(ICMP)・大きすぎた。どちらも待ち続ける
+            }
+            catch (SocketException) when (!ct.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1), CancellationToken.None).ConfigureAwait(false); // ネットワークが落ちている間など。1 回の失敗で、LAN の探索をやめない
+                continue;
             }
             catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SocketException)
             {

@@ -94,7 +94,7 @@ class Connector private constructor(context: Context) {
     private val prefs = context.getSharedPreferences("campane_app", Context.MODE_PRIVATE)
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val main = Handler(Looper.getMainLooper())
-    /** 1 秒の刻みと、閉じる前の Bye を受け持つ。 */
+    /** 重ね表示の 1 秒の刻みを受け持つ。 */
     private val worker = Executors.newSingleThreadScheduledExecutor()
     private val caster = Caster<CameraEncoder>()
     private val queue = SendQueue(BACKLOG_LIMIT)
@@ -364,9 +364,9 @@ class Connector private constructor(context: Context) {
         when (a.route) {
             Route.USB -> Opened(LinkSocket.connect(a.port, pcs.map { it.fingerprint }.toSet(), SILENCE_MS), null, a.port)
             Route.LAST, Route.MANUAL -> {
-                val pc = pcs.first { it.pcInstanceId == a.pcInstanceId }
+                val keys = pcs.filter { it.pcInstanceId in a.owners }.map { it.fingerprint }.toSet()
                 val host = InetAddress.getByAddress(Ipv4.parse(a.host!!))
-                Opened(LinkSocket.connect(a.port, setOf(pc.fingerprint), SILENCE_MS, host), a.host, a.port)
+                Opened(LinkSocket.connect(a.port, keys, SILENCE_MS, host), a.host, a.port)
             }
             Route.DISCOVER -> Discovery.search(a.port, store.deviceId, pcs.map { it.pcInstanceId }.toSet()) { alive(my) }?.let { f ->
                 val pc = pcs.first { it.pcInstanceId == f.pcInstanceId }
@@ -401,9 +401,7 @@ class Connector private constructor(context: Context) {
                         if (!ack.ok) return refused(ack.reason, ack.appVersion, pc, streamed)
                         streamed = true
                         streaming = true
-                        if (ack.pcName != pc.pcName || opened.port != pc.port || (opened.lanHost != null && opened.lanHost != pc.lastHost)) {
-                            store.update(pc.pcInstanceId) { it.copy(pcName = ack.pcName, port = opened.port, lastHost = opened.lanHost ?: it.lastHost) }
-                        }
+                        if (pc.after(ack, opened.lanHost, opened.port) != pc) store.update(pc.pcInstanceId) { it.after(ack, opened.lanHost, opened.port) }
                         AppLog.i("session started (${if (opened.lanHost == null) "USB" else "LAN ${opened.lanHost}"})")
                         thread(name = "CamPaneSend") { sendLoop(my, sock) }
                         tick = startTick(my)
@@ -417,7 +415,7 @@ class Connector private constructor(context: Context) {
                             }
                         }
                     }
-                    MessageType.PING -> sock.send(MessageType.PONG, Messages.pong(Messages.parsePing(frame.payload), nowUs()))
+                    MessageType.PING -> sock.post(MessageType.PONG, Messages.pong(Messages.parsePing(frame.payload), nowUs()))
                     MessageType.REQUEST_KEYFRAME -> if (streaming) caster.current?.requestKeyframe()
                     MessageType.STATS -> if (streaming) {
                         val s = Messages.parseStats(frame.payload)
@@ -581,22 +579,9 @@ class Connector private constructor(context: Context) {
         val my = ++gen
         caster.stop()
         queue.clear()
-        val s = socket
-        val wasStreaming = streaming
+        socket?.finish(if (streaming && bye) listOf(MessageType.BYE to Messages.toJson(ReasonMsg("user"))) else emptyList())
         socket = null
         streaming = false
-        if (s != null) {
-            worker.execute {
-                if (wasStreaming && bye) {
-                    try {
-                        s.send(MessageType.BYE, Messages.toJson(ReasonMsg("user")))
-                    } catch (e: Exception) {
-                        // もう切れている
-                    }
-                }
-                s.close()
-            }
-        }
         return my
     }
 

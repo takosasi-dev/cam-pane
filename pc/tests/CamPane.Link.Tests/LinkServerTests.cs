@@ -210,8 +210,12 @@ public sealed class LinkServerTests
         await using var d = await h.ConnectAsync();
         await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", RandomNumberGenerator.GetBytes(32)));
         await TrySendVideoAsync(d);
-        Assert.Equal("auth", (await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Reason);
-        Assert.Null(await d.ReadAsync());
+        while (await d.ReadAsync() is { } f)
+        {
+            // 断りの返事。PC は映像を読まずに閉じるので、届かないこともある(理由は Wrong_token_gets_auth_and_never_a_session_frame が見る)
+            Assert.Equal("auth", Messages.FromJson<HelloAckMsg>(f.Payload.Span).Reason);
+        }
+
         Assert.Equal((0, 0), (decoders.Created, decoders.Decodes));
     }
 
@@ -354,6 +358,33 @@ public sealed class LinkServerTests
         return null;
     }
 
+    /// <summary>端末が送り続けていて、読むのが少し遅れても、Bye は届く(読み残したまま閉じると RST になり、送った Bye ごと捨てられる)。</summary>
+    [Fact]
+    public async Task The_goodbye_arrives_while_the_tablet_keeps_sending()
+    {
+        await using var h = Harness.Start();
+        var token = h.AddDevice("dev-1");
+        await using var d = await h.ConnectAsync();
+        await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        Assert.True((await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+        using var stop = new CancellationTokenSource();
+        var sending = Task.Run(async () =>
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                await d.SendAsync(MessageType.VideoFrame, new byte[64 * 1024]);
+            }
+        });
+        await Task.Delay(50);
+        var closing = h.Server.DisconnectAsync();
+        await Task.Delay(200); // 間に adb が入る時や、端末が忙しい時
+        Assert.Equal("user", await ReadByeAsync(d));
+        await stop.CancelAsync();
+        await sending;
+        await d.DisposeAsync();
+        await closing.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
     [Fact]
     public async Task Pair_request_when_not_accepting()
     {
@@ -449,6 +480,100 @@ public sealed class LinkServerTests
     }
 
     [Fact]
+    public async Task One_failed_accept_does_not_stop_listening()
+    {
+        // 待っている間に相手が消えると、受ける側に例外が来る。それで待ち受けをやめると、アプリを起動し直すまでつながらない
+        var calls = 0;
+        await using var h = Harness.Start(options: new LinkOptions
+        {
+            Accept = (l, ct) => calls++ < 2 ? throw new SocketException((int)SocketError.ConnectionReset) : l.AcceptTcpClientAsync(ct),
+        });
+        var token = h.AddDevice("dev-1");
+        await using var d = await h.ConnectAsync();
+        await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        Assert.True((await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+        Assert.Single(h.Logs, l => l.Contains("ConnectionReset", StringComparison.Ordinal)); // 続けて失敗しても 1 行だけ
+    }
+
+    [Fact]
+    public async Task A_device_list_that_cannot_be_saved_does_not_keep_the_tablet_out()
+    {
+        await using var h = Harness.Start();
+        var token = h.AddDevice("dev-1");
+        h.OnSave = () => throw new IOException("ディスクがいっぱい(偽)"); // 最後に使った時刻の保存
+        await using var d = await h.ConnectAsync();
+        await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        Assert.True((await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+    }
+
+    [Theory]
+    [InlineData(true)] // 映像を受ける側で起きた
+    [InlineData(false)] // 接続の側で起きた。受けないまま残ると、終了の時に DisposeAsync が投げ、AppHost の残りの後片付け(reverse を外す・台帳の保存)が飛ぶ
+    public async Task An_unexpected_failure_is_logged_without_its_text_and_does_not_break_the_shutdown(bool inHandler)
+    {
+        await using var h = Harness.Start(inHandler ? (_, _) => throw new ArgumentException("ひみつの文字") : null);
+        if (!inHandler)
+        {
+            h.Server.Changed += () => throw new ArgumentException("ひみつの文字");
+        }
+
+        var token = h.AddDevice("dev-1");
+        await using var d = await h.ConnectAsync();
+        await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        Assert.True((await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+        Assert.Null(await d.ReadAsync());
+
+        await h.Server.DisposeAsync();
+        Assert.Single(h.Logs, l => l.Contains("ArgumentException (", StringComparison.Ordinal)); // 型と場所だけ
+        Assert.DoesNotContain(h.Logs, l => l.Contains("ひみつ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_same_tablet_replaces_its_own_dead_session()
+    {
+        // 無線が切れると、PC はしばらく(5 秒)気づかない。その間につなぎ直してきた同じ端末を busy で断らない
+        var (live, most) = (0, 0);
+        await using var h = Harness.Start(async (_, ct) =>
+        {
+            most = Math.Max(most, Interlocked.Increment(ref live));
+            try
+            {
+                await Task.Delay(Timeout.Infinite, ct);
+            }
+            finally
+            {
+                await Task.Delay(100, CancellationToken.None); // 後片付け(デコーダーを閉じるなど)
+                Interlocked.Decrement(ref live);
+            }
+        });
+        var token = h.AddDevice("dev-1");
+        await using var first = await h.ConnectAsync();
+        await first.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        Assert.True((await first.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+        await WaitUntil(() => live == 1);
+        var old = h.Server.Active;
+
+        await using var second = await h.ConnectAsync();
+        await second.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+        Assert.True((await second.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+        await WaitUntil(() => live == 1);
+        Assert.NotSame(old, h.Server.Active);
+        Assert.Equal(1, most); // 前の分が片付いてから始める
+        while (await first.ReadAsync() is { } f)
+        {
+            Assert.Equal((byte)MessageType.Ping, f.Type); // 前の線は、断りを送らずに閉じる
+        }
+
+        // トークンの合わない接続は、つないでいる端末を追い出せない(閉じ始めてもいない)
+        var now = h.Server.Active!;
+        await using var forged = await h.ConnectAsync();
+        await forged.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", new byte[32]));
+        Assert.Equal("auth", (await forged.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Reason);
+        Assert.False(now.Closing.IsCancellationRequested);
+        Assert.Same(now, h.Server.Active);
+    }
+
+    [Fact]
     public async Task No_pong_closes_the_session()
     {
         await using var h = Harness.Start(options: new LinkOptions { PingInterval = TimeSpan.FromMilliseconds(100), PongTimeout = TimeSpan.FromMilliseconds(600) });
@@ -493,6 +618,43 @@ public sealed class LinkServerTests
         }
 
         Assert.Equal("shutdown", bye);
+    }
+
+    /// <summary>枠を送っている最中に終えても、最後の Bye は毎回届く(送りかけの枠を取り消すと相手が後を読めない・閉じる口を 2 か所が同時に呼ぶ、の 2 つの競り合い)。</summary>
+    [Fact]
+    public async Task Shutdown_sends_bye_even_while_frames_are_being_sent()
+    {
+        for (var i = 0; i < 20; i++)
+        {
+            var h = Harness.Start(async (s, ct) =>
+            {
+                while (true)
+                {
+                    await s.SendAsync(MessageType.Stats, new byte[200], ct);
+                    await Task.Yield();
+                }
+            }, new LinkOptions { PingInterval = TimeSpan.FromMilliseconds(1) });
+            var token = h.AddDevice("dev-1");
+            await using var d = await h.ConnectAsync();
+            await d.SendJsonAsync(MessageType.Hello, FakeDevice.Hello("dev-1", token));
+            Assert.True((await d.ReadJsonAsync<HelloAckMsg>(MessageType.HelloAck)).Ok);
+            var last = Task.Run(async () =>
+            {
+                Frame? before = null;
+                while (before?.Type != (byte)MessageType.Bye && await d.ReadAsync() is { } f)
+                {
+                    before = f;
+                }
+
+                await d.DisposeAsync(); // 本物の端末と同じく、Bye を読んだら閉じる
+                return before;
+            });
+            await Task.Delay(i % 10);
+
+            await h.DisposeAsync();
+
+            Assert.Equal((byte)MessageType.Bye, (await last)!.Value.Type);
+        }
     }
 
     [Fact]

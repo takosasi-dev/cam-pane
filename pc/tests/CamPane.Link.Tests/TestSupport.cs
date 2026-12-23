@@ -31,9 +31,15 @@ internal sealed class Harness : IAsyncDisposable
 
     private Harness(LinkOptions options, Func<LinkSession, CancellationToken, Task>? onSession, IClock clock)
     {
+        void Save()
+        {
+            Saves++;
+            OnSave?.Invoke();
+        }
+
         Identity = Identity.LoadOrCreate(System.IO.Path.Combine(_dir.Path, "identity.bin"), clock).Identity;
         Throttle = new AuthThrottle(clock);
-        Server = new LinkServer(options, Identity, Registry, () => Saves++, Throttle, clock, Logs.Enqueue, onSession ?? ((_, ct) => Task.Delay(Timeout.Infinite, ct)));
+        Server = new LinkServer(options, Identity, Registry, Save, Throttle, clock, Logs.Enqueue, onSession ?? ((_, ct) => Task.Delay(Timeout.Infinite, ct)));
         Server.Start();
     }
 
@@ -44,8 +50,12 @@ internal sealed class Harness : IAsyncDisposable
     public ConcurrentQueue<string> Logs { get; } = new();
     public int Saves { get; private set; }
 
-    public static Harness Start(Func<LinkSession, CancellationToken, Task>? onSession = null, LinkOptions? options = null, IClock? clock = null) =>
-        new((options ?? new LinkOptions()) with { Port = 0 }, onSession, clock ?? SystemClock.Instance);
+    /// <summary>台帳を保存するたびに呼ぶ(保存の失敗と、その隙間に起きる事の代わり)。</summary>
+    public Action? OnSave { get; set; }
+
+    /// <param name="discoveryPort">探索(UDP)を待つポート。0 は空いている所(本番の 47817 には触らない)。</param>
+    public static Harness Start(Func<LinkSession, CancellationToken, Task>? onSession = null, LinkOptions? options = null, IClock? clock = null, int discoveryPort = 0) =>
+        new((options ?? new LinkOptions()) with { Port = 0, DiscoveryPort = discoveryPort }, onSession, clock ?? SystemClock.Instance);
 
     public Task<FakeDevice> ConnectAsync() => FakeDevice.ConnectAsync(Server.Port);
 
@@ -96,7 +106,7 @@ internal sealed class FakeDevice : IAsyncDisposable
                 der = cert!.GetRawCertData();
                 return true;
             },
-        });
+        }).WaitAsync(TimeSpan.FromSeconds(10)); // サーバーが受けないまま止まっていたら、待ち続けずに落とす
         return new FakeDevice(client, ssl, der!);
     }
 
