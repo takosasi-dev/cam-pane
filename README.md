@@ -216,4 +216,4 @@ sdk.dir=C\:\\Android\\Sdk
 
 ## ライセンス
 
-MIT([LICENSE](LICENSE))。使っているライブラリと同梱するランタイムのライセンスは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) にあります。変更の記録は [CHANGELOG.md](CHANGELOG.md) にあります。
+MIT([LICENSE](LICENSE))。使っているライブラリと同梱するランタイムのライセンスは [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) に、本文は [licenses/](licenses/) にあります。変更の記録は [CHANGELOG.md](CHANGELOG.md) にあります。

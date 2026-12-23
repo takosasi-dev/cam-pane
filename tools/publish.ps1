@@ -26,6 +26,11 @@ if (-not $SkipPc) {
     foreach ($doc in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'README.md', 'README.en.md') {
         Copy-Item (Join-Path $root $doc) $folder
     }
+    # ライセンスの本文。.NET のランタイムが取り込んでいる物の告知は、同梱した版のパッケージから写す(無ければ止まる)
+    Copy-Item -Recurse (Join-Path $root 'licenses') $folder
+    $runtime = (Get-Content -Raw (Join-Path $folder "$App.App.runtimeconfig.json") | ConvertFrom-Json).runtimeOptions.includedFrameworks | Where-Object { $_.name -eq 'Microsoft.NETCore.App' }
+    $packages = if ($env:NUGET_PACKAGES) { $env:NUGET_PACKAGES } else { Join-Path $env:USERPROFILE '.nuget\packages' }
+    Copy-Item (Join-Path $packages "microsoft.netcore.app.runtime.win-x64\$($runtime.version)\THIRD-PARTY-NOTICES.TXT") (Join-Path $folder 'licenses\dotnet-THIRD-PARTY-NOTICES.txt')
     $zip = Join-Path $dist "$name.zip"
     if (Test-Path $zip) { Remove-Item -Force $zip }
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem

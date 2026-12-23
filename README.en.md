@@ -216,4 +216,4 @@ A Japanese manual (PDF) will be attached to Releases as `CamPane-Probe-manual-ja
 
 ## License
 
-MIT ([LICENSE](LICENSE)). Licenses of the libraries used and of the bundled runtime are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+MIT ([LICENSE](LICENSE)). Licenses of the libraries used and of the bundled runtime are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md), with the full texts in [licenses/](licenses/). Changes are recorded in [CHANGELOG.md](CHANGELOG.md).
